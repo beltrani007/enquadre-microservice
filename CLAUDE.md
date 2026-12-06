@@ -39,6 +39,15 @@ Run `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - Patient nicknames, the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database. Tokens are stored only as SHA-256 hashes.
 - Logs, e-mails and the calendar feed never contain patient data, full e-mail addresses, cookies or tokens.
 
+## Dependencies
+
+- Use the latest stable version of every library and GitHub Action. Pre-releases (rc, beta) stay out.
+- `pnpm audit --audit-level low` must report nothing; CI fails otherwise. A vulnerable transitive dependency is pinned to a fixed version in `pnpm.overrides` until its parent updates; remove the override once it is no longer needed.
+- A dependency held below its latest major needs a reason written here:
+  - `typescript` 6.0: typescript-eslint supports only `<6.1`. Move to 7 when it does.
+  - `prisma` and `@prisma/*` 7.10: 8.0 is still a release candidate.
+- Dependabot opens weekly update PRs for npm packages and GitHub Actions.
+
 ## Git and pull requests
 
 - Commit and open pull requests as the GitHub account **beltrani007**, never p-beltrani. Commits are signed.
