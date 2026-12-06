@@ -201,7 +201,7 @@ A meta do piloto é 28%; o que falta decidir é o domínio e a região dos dados
 | --- | --- | --- |
 | Meta do Fator R | 28% no piloto. Subir para 29% no meio do ano cobra a margem dos 12 meses num só mês (no exemplo de dezembro, R$ 4.350 em vez de R$ 3.140); a API devolve esse impacto para a tela de ajustes avisar antes da troca | Decidido |
 | Domínio próprio, cerca de R$ 40 por ano no registro.br | Necessário: o provedor de e-mail exige domínio verificado e o cookie de sessão precisa de API e front no mesmo domínio. A PRD já pede reservar os domínios | Você, antes da fase 7 |
-| Região dos dados | O Render não tem região no Brasil. API e banco ficam juntos nos EUA (leste) para latência baixa, e os termos de uso declaram a transferência internacional (LGPD, art. 33). Mudar para São Paulo depois é só migrar o banco | Você |
+| Região dos dados | O Render não tem região no Brasil. API e banco ficam juntos nos EUA (leste) para latência baixa, e os termos de uso declaram a transferência internacional (LGPD, art. 33). API e banco precisam ficar juntos: cada consulta entre EUA e São Paulo custa cerca de 120 ms, e uma tela faz várias. Para ter tudo no Brasil depois, o banco vai para o Neon em São Paulo e a API para o Google Cloud Run em São Paulo, sem mudar o código | Decidido: EUA (leste) |
 | Limites das faixas do IRRF | A PRD traz só o primeiro limite. Uso 2.826,65, 3.751,05 e 4.664,68, que fazem CT-07 a CT-09 baterem. Conferir com a tabela oficial de 2026 | Conferir com a contadora |
 | Percentuais de CPP da partilha | Já está em aberto na PRD. Com o padrão sem CPP, não bloqueia o piloto | Conferir com a contadora |
 | Regime de caixa | Já está em aberto na PRD. Afeta o fechamento de dezembro de 2026 | Conferir com a psicóloga |
