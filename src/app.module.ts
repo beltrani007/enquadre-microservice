@@ -1,0 +1,42 @@
+import { Module } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
+import { ConfigModule, ENV } from './config/config.module';
+import type { Env } from './config/env';
+import { HealthController } from './health/health.controller';
+import { PrismaModule } from './prisma/prisma.module';
+
+/** Strips the query string and the secret token from calendar feed URLs before logging. */
+export function sanitizeLoggedUrl(url: string): string {
+  const path = url.split('?')[0] ?? '';
+  return path.replace(/\/calendar\/[^/]+\.ics$/, '/calendar/***.ics');
+}
+
+@Module({
+  imports: [
+    ConfigModule,
+    LoggerModule.forRootAsync({
+      inject: [ENV],
+      useFactory: (env: Env) => ({
+        pinoHttp: {
+          level: env.LOG_LEVEL,
+          // Never log request bodies, cookies or tokens (PRD RNF-03 and RNF-04).
+          redact: {
+            paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+            remove: true,
+          },
+          serializers: {
+            req: (req: { id: unknown; method: string; url: string }) => ({
+              id: req.id,
+              method: req.method,
+              url: sanitizeLoggedUrl(req.url),
+            }),
+          },
+          autoLogging: { ignore: (req) => req.url === '/health' },
+        },
+      }),
+    }),
+    PrismaModule,
+  ],
+  controllers: [HealthController],
+})
+export class AppModule {}
