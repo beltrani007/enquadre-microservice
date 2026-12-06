@@ -1,0 +1,17 @@
+
+ RUN  v5.1.2 /tmp/claude-0/s/492292850438/scratchpad/wt/p1
+
+ ✓ src/config/env.test.ts > loadEnv > applies defaults 6ms
+ ✓ src/config/env.test.ts > loadEnv > refuses to start without DATABASE_URL and names the variable 2ms
+ ✓ src/config/env.test.ts > loadEnv > refuses a DATABASE_URL that is not Postgres 1ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > drops the query string 2ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > hides the secret calendar token 0ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health answers without touching the database 29ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health/db queries the database 161ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > publishes the OpenAPI contract at /v1/openapi.json 5ms
+
+ Test Files  3 passed (3)
+      Tests  8 passed (8)
+   Start at  05:59:57
+   Duration  1.14s (import 61%, transform 19%, tests 17%, setup 2%, worker 1%)
+

@@ -1,0 +1,121 @@
+
+ RUN  v5.1.2 /tmp/claude-0/s/492292850438/scratchpad/wt/p3
+
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-01: exactly at the threshold 6ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-02: high revenue month 2ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-03: already in Annex V (PRD typo: 24% should read 20%) 2ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-04: minimum wage floor 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-05: CPP decides the annex > with CPP: 600 × 43.40% = 260.40 a month, FS12 = 34,324.80, 28.6%, Annex III 2ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-05: CPP decides the annex > without CPP: 26.0%, Annex V 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-06: first month of activity 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > reproduces the December 2026 screen numbers 3ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > uses the reported pró-labore and warns when it is below the minimum 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > warns when the projected Fator R is between 28% and the target 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > warns about incomplete history and proportionalizes the band 3ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > rejects a target outside 28% to 30% 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > fails when no table is valid in the month 0ms
+ ✓ test/database.e2e.test.ts > tax table seed > stores every versioned JSON table and is idempotent 215ms
+ ✓ test/database.e2e.test.ts > tax table seed > refuses to change a table already stored (a new validity is a new table) 9ms
+ ✓ test/database.e2e.test.ts > schema > applies the company defaults from the plan 33ms
+ ✓ test/database.e2e.test.ts > schema > allows one company per user 15ms
+ ✓ test/database.e2e.test.ts > schema > keeps one monthly record per company and month 52ms
+ ✓ test/database.e2e.test.ts > schema > deletes every row of the account when the user is deleted (RNF-03) 133ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > e-mails a link to the frontend with the token in the fragment 214ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > answers the same for any e-mail and creates no account before the link is used 23ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > stores only the hash of the token 17ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > rejects an invalid e-mail 20ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > creates the account on first use and opens a session in an HttpOnly cookie 41ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > normalizes the e-mail, so case and spaces lead to the same account 57ms
+ ✓ test/totp.e2e.test.ts > TOTP setup > returns a secret and an otpauth URL and keeps the secret encrypted 353ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > CT-10: December 2026 dates 15ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > CT-11: DMED 2027 is due on the last business day of February 1ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > adds DEFIS on March 31 and annual items only in their months 0ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > places invoices on the fixed day when configured 0ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > returns items sorted by due date 1ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > keeps every adjusted date on a business day in 2026 and 2027 4ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > rejects invalid days 1ms
+ ✓ src/tax-engine/deadlines.test.ts > deadlineStatus > classifies deadlines (RF-13) 0ms
+ ✓ test/totp.e2e.test.ts > TOTP setup > enables TOTP only with a valid code and returns 10 recovery codes 64ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > accepts each link only once 32ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > expires the link after 15 minutes 10ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > rejects unknown and missing tokens 8ms
+ ✓ test/auth.e2e.test.ts > sessions > protects routes by default and identifies the user 47ms
+ ✓ test/auth.e2e.test.ts > sessions > accepts a Bearer token outside production 36ms
+ ✓ test/auth.e2e.test.ts > sessions > expires after 30 days without use and renews with use 51ms
+ ✓ test/auth.e2e.test.ts > sessions > ends the session on logout and clears the cookie 35ms
+ ✓ test/auth.e2e.test.ts > sessions > keeps health and the contract public and documents the auth routes 4ms
+ ✓ test/auth.e2e.test.ts > sessions > documents which routes need the session cookie 2ms
+ ✓ test/totp.e2e.test.ts > TOTP setup > refuses enable without setup and setup when TOTP is already on 82ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > keeps the new session pending until the code is entered 88ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-07: the reducer zeroes the IRRF 2ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-08: partial reducer 1ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-09: above the INSS ceiling 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > applies the full reducer up to R$ 5,000.00 and the partial one above it 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > stops reducing at R$ 7,350.00 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > uses the legal deduction when dependents make it larger 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > pays the minimum wage with no IRRF 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > rejects amounts that are not integer cents 1ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > accepts each TOTP code once (no replay inside the 90-second window) 89ms
+ ✓ src/auth/totp.test.ts > base32 > encodes and decodes RFC 4648 base32 without padding 2ms
+ ✓ src/auth/totp.test.ts > base32 > rejects invalid characters 1ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 59 s 1ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 1111111109 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 1111111111 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 1234567890 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 2000000000 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > accepts the previous and next 30-second steps and nothing beyond 1ms
+ ✓ src/auth/totp.test.ts > TOTP > returns the 30-second step a code belongs to, for replay protection 1ms
+ ✓ src/auth/totp.test.ts > TOTP > rejects malformed codes 0ms
+ ✓ src/auth/totp.test.ts > TOTP > generates 160-bit secrets 1ms
+ ✓ src/auth/totp.test.ts > TOTP > builds the otpauth URL for authenticator apps 0ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > accepts each recovery code once 78ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > parses versioned base64 keys and picks the highest version as current 4ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "" 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "abc" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "0:dEPDNYBx0ceOxil3Ex4wu/Y8ioBB0oH3dNsAZPbY7/k=" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "1:ZH2gj5r5WEbxtnJuAvMeKw==" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "1:DF6Nda/mFJW0t0P3wDIEsf3BUcpoWBxA1C/mn38y1TQ=,1:xxVIq/bWBm1RALfFwFVzNpPwHAiJoy1oyo+b2kCdNWg=" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > round-trips a value and tags it with the current key version 2ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > uses a random nonce, so the same value encrypts differently each time 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > decrypts values written with an older key 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > refuses a value moved to another field (context is authenticated) 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > refuses tampered ciphertext 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > refuses unknown key versions and malformed values 1ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > ends the pending session after 5 wrong codes 137ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > turns TOTP off with a valid code 87ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > selects tables by validity 4ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > rejects overlapping tables 1ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > rejects unsorted IRRF brackets 0ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > includes the band limit in the band 0ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > computes the effective rate of the second band 1ms
+ ✓ src/tax-engine/properties.test.ts > tax engine properties > paying the minimum pró-labore brings the projected Fator R to the target 162ms
+ ✓ src/tax-engine/properties.test.ts > tax engine properties > IRRF is never negative and net pay never exceeds gross 3ms
+ ✓ src/config/env.test.ts > loadEnv > applies defaults 10ms
+ ✓ src/config/env.test.ts > loadEnv > refuses to start without DATABASE_URL and names the variable 3ms
+ ✓ src/config/env.test.ts > loadEnv > refuses a DATABASE_URL that is not Postgres 1ms
+ ✓ src/config/env.test.ts > loadEnv > requires the encryption keys and validates their format 2ms
+ ✓ src/config/env.test.ts > loadEnv > refuses the console mailer in production, since it would print magic links to the logs 1ms
+ ✓ src/config/env.test.ts > loadEnv > refuses the memory mailer in production 1ms
+ ✓ src/auth/session-cookie.test.ts > session cookie > reads the session token from the Cookie header 3ms
+ ✓ src/auth/session-cookie.test.ts > session cookie > accepts a Bearer token only when allowed (development and tests) 0ms
+ ✓ src/auth/session-cookie.test.ts > session cookie > serializes an HttpOnly, SameSite=Lax cookie, Secure in production 1ms
+ ✓ test/company-guard.e2e.test.ts > CompanyGuard > gives each user only her own company data 340ms
+ ✓ src/common/crypto/tokens.test.ts > tokens > generates 32 random bytes as base64url 3ms
+ ✓ src/common/crypto/tokens.test.ts > tokens > hashes with SHA-256 as hex 1ms
+ ✓ test/company-guard.e2e.test.ts > CompanyGuard > asks for onboarding when the user has no company yet 25ms
+ ✓ test/company-guard.e2e.test.ts > CompanyGuard > still requires a session 6ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health answers without touching the database 33ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health/db queries the database 116ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > publishes the OpenAPI contract at /v1/openapi.json 3ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > drops the query string 3ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > hides the secret calendar token 0ms
+
+ Test Files  16 passed (16)
+      Tests  108 passed (108)
+   Start at  06:00:30
+   Duration  5.27s (import 41%, tests 40%, transform 17%, setup 2%, worker 1%)
+
+     Import  79 modules were evaluated 285 times · 3.40s total, 41% of tracked time
+             ~410ms faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+

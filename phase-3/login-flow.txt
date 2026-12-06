@@ -1,0 +1,145 @@
+## 1. Sem sessão, rotas protegidas respondem 401
+$ curl -X GET /v1/auth/me
+HTTP/1.1 401 Unauthorized
+{
+  "statusCode": 401,
+  "code": "unauthenticated"
+}
+
+## 2. Pedido do magic link (resposta igual para qualquer e-mail)
+$ curl -X POST /v1/auth/magic-link -d '{"email":"psicologa-1796536900@example.test"}'
+HTTP/1.1 202 Accepted
+{
+  "status": "sent"
+}
+
+## 3. E-mail impresso pelo mailer de console (desenvolvimento)
+[mail] to: psicologa-1796536900@example.test
+[mail] subject: Seu link de acesso ao PSIEnquadre
+Olá!
+
+Use o link abaixo para entrar no PSIEnquadre. Ele vale por 15 minutos e só funciona uma vez.
+
+http://localhost:5173/auth/callback#token=bvONpk…
+
+## 4. Troca do link pela sessão (cookie HttpOnly)
+$ curl -X POST /v1/auth/magic-link/verify -d '{"token":"bvONpk…"}'
+HTTP/1.1 200 OK
+Set-Cookie: enquadre_session=W50c5t…; Path=/; Expires=Tue, 05 Jan 2027 06:01:40 GMT; HttpOnly; SameSite=Lax
+{
+  "mfaRequired": false
+}
+
+## 5. O mesmo link não funciona duas vezes
+$ curl -X POST /v1/auth/magic-link/verify -d '{"token":"bvONpk…"}'
+HTTP/1.1 401 Unauthorized
+{
+  "statusCode": 401,
+  "code": "invalid_magic_link"
+}
+
+## 6. Usuária logada
+$ curl -X GET /v1/auth/me
+HTTP/1.1 200 OK
+{
+  "email": "psicologa-1796536900@example.test",
+  "totpEnabled": false,
+  "hasCompany": false
+}
+
+## 7. Ativação do 2FA (TOTP)
+$ curl -X POST /v1/auth/totp/setup
+{
+  "secret": "SWJ4…",
+  "otpauthUrl": "otpauth://totp/PSIEnquadre:psicologa-1796536900%40example.test?secret=SWJ4…&issuer=PSIEnquadre&algorithm=SHA1&digits=6&period=30"
+}
+
+$ curl -X POST /v1/auth/totp/enable -d '{"code":"000000"}'
+HTTP/1.1 400 Bad Request
+{
+  "statusCode": 400,
+  "code": "invalid_totp_code"
+}
+
+$ curl -X POST /v1/auth/totp/enable -d '{"code":"421140"}'
+HTTP/1.1 200 OK
+{
+  "recoveryCodes": [
+    "6D…",
+    "53…",
+    "SI…",
+    "DL…",
+    "D2…",
+    "HD…",
+    "UL…",
+    "36…",
+    "TO…",
+    "TT…"
+  ]
+}
+
+## 8. Logout
+$ curl -X POST /v1/auth/logout
+HTTP/1.1 204 No Content
+Set-Cookie: enquadre_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax
+
+$ curl -X GET /v1/auth/me
+HTTP/1.1 401 Unauthorized
+{
+  "statusCode": 401,
+  "code": "unauthenticated"
+}
+
+## 9. Novo login: a sessão fica pendente até o código TOTP
+$ curl -X POST /v1/auth/magic-link/verify -d '{"token":"YKe8kG…"}'
+HTTP/1.1 200 OK
+Set-Cookie: enquadre_session=r2dH_w…; Path=/; Expires=Tue, 05 Jan 2027 06:01:41 GMT; HttpOnly; SameSite=Lax
+{
+  "mfaRequired": true
+}
+
+$ curl -X GET /v1/auth/me
+HTTP/1.1 401 Unauthorized
+{
+  "statusCode": 401,
+  "code": "mfa_required"
+}
+
+## 10. O código já usado na ativação é recusado (replay)
+$ curl -X POST /v1/auth/totp/verify -d '{"code":"421140"}'
+HTTP/1.1 401 Unauthorized
+{
+  "statusCode": 401,
+  "code": "invalid_totp_code"
+}
+
+## 11. Um código novo libera a sessão (aguarda o próximo passo de 30 s)
+$ curl -X POST /v1/auth/totp/verify -d '{"code":"514903"}'
+HTTP/1.1 200 OK
+{
+  "status": "ok"
+}
+
+$ curl -X GET /v1/auth/me
+HTTP/1.1 200 OK
+{
+  "email": "psicologa-1796536900@example.test",
+  "totpEnabled": true,
+  "hasCompany": false
+}
+
+## 12. Validação da entrada
+$ curl -X POST /v1/auth/magic-link -d '{"email":"nao-e-email"}'
+HTTP/1.1 400 Bad Request
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "code": "invalid_body",
+  "issues": [
+    {
+      "path": "email",
+      "message": "Invalid email address"
+    }
+  ]
+}
+

@@ -1,0 +1,53 @@
+
+ RUN  v5.1.2 /tmp/claude-0/s/492292850438/scratchpad/wt/p2
+
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-07: the reducer zeroes the IRRF 2ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-08: partial reducer 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-09: above the INSS ceiling 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > applies the full reducer up to R$ 5,000.00 and the partial one above it 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > stops reducing at R$ 7,350.00 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > uses the legal deduction when dependents make it larger 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > pays the minimum wage with no IRRF 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > rejects amounts that are not integer cents 1ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > CT-10: December 2026 dates 15ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > CT-11: DMED 2027 is due on the last business day of February 1ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > adds DEFIS on March 31 and annual items only in their months 0ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > places invoices on the fixed day when configured 1ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > returns items sorted by due date 1ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > keeps every adjusted date on a business day in 2026 and 2027 5ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > rejects invalid days 1ms
+ ✓ src/tax-engine/deadlines.test.ts > deadlineStatus > classifies deadlines (RF-13) 0ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-01: exactly at the threshold 4ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-02: high revenue month 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-03: already in Annex V (PRD typo: 24% should read 20%) 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-04: minimum wage floor 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-05: CPP decides the annex > with CPP: 600 × 43.40% = 260.40 a month, FS12 = 34,324.80, 28.6%, Annex III 2ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-05: CPP decides the annex > without CPP: 26.0%, Annex V 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-06: first month of activity 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > reproduces the December 2026 screen numbers 4ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > uses the reported pró-labore and warns when it is below the minimum 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > warns when the projected Fator R is between 28% and the target 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > warns about incomplete history and proportionalizes the band 2ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > rejects a target outside 28% to 30% 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > fails when no table is valid in the month 0ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > selects tables by validity 3ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > rejects overlapping tables 1ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > rejects unsorted IRRF brackets 0ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > includes the band limit in the band 0ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > computes the effective rate of the second band 1ms
+ ✓ src/tax-engine/properties.test.ts > tax engine properties > paying the minimum pró-labore brings the projected Fator R to the target 155ms
+ ✓ src/tax-engine/properties.test.ts > tax engine properties > IRRF is never negative and net pay never exceeds gross 8ms
+ ✓ src/config/env.test.ts > loadEnv > applies defaults 13ms
+ ✓ src/config/env.test.ts > loadEnv > refuses to start without DATABASE_URL and names the variable 2ms
+ ✓ src/config/env.test.ts > loadEnv > refuses a DATABASE_URL that is not Postgres 1ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > drops the query string 2ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > hides the secret calendar token 0ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health answers without touching the database 27ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health/db queries the database 150ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > publishes the OpenAPI contract at /v1/openapi.json 4ms
+
+ Test Files  8 passed (8)
+      Tests  44 passed (44)
+   Start at  06:00:11
+   Duration  1.55s (import 49%, transform 25%, tests 21%, setup 3%, worker 1%)
+
