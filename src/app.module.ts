@@ -7,6 +7,7 @@ import { ConfigModule, ENV } from './config/config.module';
 import type { Env } from './config/env';
 import { HealthController } from './health/health.controller';
 import { MailModule } from './mail/mail.module';
+import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 /** Strips the query string and the secret token from calendar feed URLs before logging. */
@@ -44,6 +45,7 @@ export function sanitizeLoggedUrl(url: string): string {
     MailModule,
     AuthModule,
     CompanyModule,
+    PatientsModule,
   ],
   controllers: [HealthController],
 })
