@@ -20,7 +20,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:up": "docker compose up -d --wait postgres",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "node --env-file-if-exists=.env dist/tax-tables/seed.cli.js",
+    "db:deploy": "prisma migrate deploy && node dist/tax-tables/seed.cli.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

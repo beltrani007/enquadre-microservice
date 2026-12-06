@@ -1,5 +1,6 @@
-// PSIEnquadre database schema. Models arrive in phase 3 (data and accounts).
-// See docs/plano-implementacao.md, section "Modelo de dados".
+// PSIEnquadre database schema. See docs/plano-implementacao.md, "Modelo de dados".
+// Money is integer cents; months are "YYYY-MM"; due dates are calendar dates.
+// Deleting a user deletes the whole account in cascade (LGPD, PRD RNF-03).
 
 generator client {
   provider     = "prisma-client"
@@ -9,4 +10,240 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+model User {
+  id                  String    @id @default(uuid()) @db.Uuid
+  /// Stored lowercased and trimmed.
+  email               String    @unique
+  /// AES-GCM (context "user.totp_secret"); set during setup, active once totpEnabledAt is set.
+  totpSecretEncrypted String?   @map("totp_secret_encrypted")
+  totpEnabledAt       DateTime? @map("totp_enabled_at")
+  /// SHA-256 of the unused recovery codes.
+  recoveryCodeHashes  String[]  @map("recovery_code_hashes")
+  termsVersion        String?   @map("terms_version")
+  termsAcceptedAt     DateTime? @map("terms_accepted_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  sessions Session[]
+  company  Company?
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  /// Set when the user has TOTP and has not entered the code yet.
+  mfaPending Boolean  @default(false) @map("mfa_pending")
+  expiresAt  DateTime @map("expires_at")
+  lastUsedAt DateTime @default(now()) @map("last_used_at")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model MagicLinkToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  email     String
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([email])
+  @@map("magic_link_tokens")
+}
+
+enum InvoiceMode {
+  per_session
+  fixed_day
+  last_business_day
+}
+
+model Company {
+  id                     String      @id @default(uuid()) @db.Uuid
+  userId                 String      @unique @map("user_id") @db.Uuid
+  tradeName              String      @map("trade_name")
+  activityStart          DateTime    @map("activity_start") @db.Date
+  factorRTarget          Decimal     @default(0.28) @map("factor_r_target") @db.Decimal(4, 3)
+  includeCppInPayroll    Boolean     @default(false) @map("include_cpp_in_payroll")
+  proLaboreDay           Int         @default(5) @map("pro_labore_day")
+  invoiceMode            InvoiceMode @default(last_business_day) @map("invoice_mode")
+  invoiceDay             Int?        @map("invoice_day")
+  irrfDependents         Int         @default(0) @map("irrf_dependents")
+  emailReminders         Boolean     @default(true) @map("email_reminders")
+  calendarTokenHash      String?     @unique @map("calendar_token_hash")
+  /// AES-GCM (context "company.calendar_token"), so the settings screen can show the link again.
+  calendarTokenEncrypted String?     @map("calendar_token_encrypted")
+  createdAt              DateTime    @default(now()) @map("created_at")
+  updatedAt              DateTime    @updatedAt @map("updated_at")
+
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  monthlyRecords      MonthlyRecord[]
+  patients            Patient[]
+  obligationStatuses  ObligationStatus[]
+  auditedCalculations AuditedCalculation[]
+  sentReminders       SentReminder[]
+
+  @@map("companies")
+}
+
+enum RevenueSource {
+  reported
+  patients
+}
+
+/// "Competência": what the user reported for one month (PRD RF-01).
+model MonthlyRecord {
+  companyId         String        @map("company_id") @db.Uuid
+  month             String        @db.Char(7)
+  revenueCents      Int?          @map("revenue_cents")
+  revenueSource     RevenueSource @default(reported) @map("revenue_source")
+  proLaboreCents    Int?          @map("pro_labore_cents")
+  proLaborePaidAt   DateTime?     @map("pro_labore_paid_at")
+  otherPayrollCents Int           @default(0) @map("other_payroll_cents")
+  actualDasCents    Int?          @map("actual_das_cents")
+  closedAt          DateTime?     @map("closed_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, month])
+  @@map("monthly_records")
+}
+
+enum DocumentType {
+  nfse
+  nfse_receipt
+}
+
+enum PatientStatus {
+  active
+  paused
+  archived
+}
+
+/// Patients are identified only by an encrypted nickname: no CPF, full name or clinical data.
+model Patient {
+  id                      String        @id @default(uuid()) @db.Uuid
+  companyId               String        @map("company_id") @db.Uuid
+  /// AES-GCM (context "patient.nickname").
+  nicknameEncrypted       String        @map("nickname_encrypted")
+  sessionFeeCents         Int           @map("session_fee_cents")
+  defaultSessionsPerMonth Int           @map("default_sessions_per_month")
+  documentType            DocumentType  @default(nfse) @map("document_type")
+  status                  PatientStatus @default(active)
+  createdAt               DateTime      @default(now()) @map("created_at")
+  updatedAt               DateTime      @updatedAt @map("updated_at")
+
+  company Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  months  PatientMonth[]
+
+  @@index([companyId])
+  @@map("patients")
+}
+
+/// "AtendimentoMes": sessions and documents of one patient in one month (PRD RF-10).
+model PatientMonth {
+  patientId       String    @map("patient_id") @db.Uuid
+  month           String    @db.Char(7)
+  sessions        Int
+  /// Copied from the patient when the month is first opened.
+  sessionFeeCents Int       @map("session_fee_cents")
+  invoiceIssuedAt DateTime? @map("invoice_issued_at")
+  receiptIssuedAt DateTime? @map("receipt_issued_at")
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@id([patientId, month])
+  @@map("patient_months")
+}
+
+enum ObligationType {
+  pro_labore
+  invoices
+  das
+  darf_inss_irrf
+  dctfweb
+  dmed
+  defis
+}
+
+/// Deadlines are generated by rule; a row exists only once the user marks one as done.
+model ObligationStatus {
+  companyId String         @map("company_id") @db.Uuid
+  type      ObligationType
+  /// "YYYY-MM" for monthly items, "YYYY" for annual ones.
+  reference String
+  dueDate   DateTime       @map("due_date") @db.Date
+  doneAt    DateTime       @map("done_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, type, reference])
+  @@map("obligation_statuses")
+}
+
+enum TaxTableKind {
+  simples
+  payroll
+}
+
+/// Copy of the versioned JSON tables in src/tax-engine/tables. Never edited.
+model TaxTable {
+  id        String       @id
+  kind      TaxTableKind
+  validFrom String       @map("valid_from") @db.Char(7)
+  validTo   String?      @map("valid_to") @db.Char(7)
+  data      Json
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  @@map("tax_tables")
+}
+
+/// Inputs, tables and result of the calculation behind a paid pró-labore (PRD audit).
+model AuditedCalculation {
+  id            String   @id @default(uuid()) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  month         String   @db.Char(7)
+  inputs        Json
+  taxTableIds   String[] @map("tax_table_ids")
+  result        Json
+  engineVersion String   @map("engine_version")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, month])
+  @@map("audited_calculations")
+}
+
+enum ReminderMoment {
+  day_before
+  same_day
+}
+
+enum ReminderChannel {
+  email
+}
+
+/// Prevents sending the same reminder twice.
+model SentReminder {
+  companyId String          @map("company_id") @db.Uuid
+  type      ObligationType
+  reference String
+  moment    ReminderMoment
+  channel   ReminderChannel
+  sentAt    DateTime        @default(now()) @map("sent_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, type, reference, moment, channel])
+  @@map("sent_reminders")
 }
