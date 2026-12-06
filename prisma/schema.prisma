@@ -19,6 +19,8 @@ model User {
   /// AES-GCM (context "user.totp_secret"); set during setup, active once totpEnabledAt is set.
   totpSecretEncrypted String?   @map("totp_secret_encrypted")
   totpEnabledAt       DateTime? @map("totp_enabled_at")
+  /// Last 30-second TOTP step accepted; a code from that step or an earlier one is refused (replay).
+  totpLastUsedStep    Int?      @map("totp_last_used_step")
   /// SHA-256 of the unused recovery codes.
   recoveryCodeHashes  String[]  @map("recovery_code_hashes")
   termsVersion        String?   @map("terms_version")

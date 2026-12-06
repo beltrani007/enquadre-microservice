@@ -1,4 +1,6 @@
 import { SetMetadata, createParamDecorator, type ExecutionContext } from '@nestjs/common';
+import { ApiCookieAuth } from '@nestjs/swagger';
+import { SESSION_SECURITY } from './session-cookie';
 import type { AuthenticatedRequest, AuthContext } from './auth.types';
 
 export const IS_PUBLIC = 'auth:isPublic';
@@ -9,6 +11,9 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
 
 /** Route a session waiting for its TOTP code may call (verify the code, log out). */
 export const AllowMfaPending = () => SetMetadata(ALLOW_MFA_PENDING, true);
+
+/** Marks a route as needing the session cookie in the OpenAPI contract. */
+export const ApiSession = () => ApiCookieAuth(SESSION_SECURITY);
 
 /** The authenticated session and user of the request. */
 export const CurrentAuth = createParamDecorator(

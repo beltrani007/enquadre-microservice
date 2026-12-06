@@ -12,7 +12,7 @@ import { hashToken } from '../common/crypto/tokens';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthContext } from './auth.types';
 import { SessionsService } from './sessions.service';
-import { base32Encode, buildOtpauthUrl, generateTotpSecret, verifyTotp } from './totp';
+import { base32Encode, buildOtpauthUrl, generateTotpSecret, matchTotpStep } from './totp';
 
 export const TOTP_ISSUER = 'PSIEnquadre';
 export const RECOVERY_CODE_COUNT = 10;
@@ -59,7 +59,8 @@ export class TotpService {
       throw new ConflictException({ statusCode: 409, code: 'totp_setup_not_started' });
     }
     const secret = this.encryption.decrypt(user.totpSecretEncrypted, SECRET_CONTEXT);
-    if (!verifyTotp(secret, code, this.clock.now())) {
+    const step = matchTotpStep(secret, code, this.clock.now());
+    if (step === null) {
       throw new BadRequestException({ statusCode: 400, code: 'invalid_totp_code' });
     }
     const recoveryCodes = Array.from({ length: RECOVERY_CODE_COUNT }, newRecoveryCode);
@@ -67,6 +68,7 @@ export class TotpService {
       where: { id: user.id },
       data: {
         totpEnabledAt: this.clock.now(),
+        totpLastUsedStep: step,
         recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode),
       },
     });
@@ -96,7 +98,12 @@ export class TotpService {
     }
     await this.prisma.user.update({
       where: { id: auth.userId },
-      data: { totpEnabledAt: null, totpSecretEncrypted: null, recoveryCodeHashes: [] },
+      data: {
+        totpEnabledAt: null,
+        totpSecretEncrypted: null,
+        totpLastUsedStep: null,
+        recoveryCodeHashes: [],
+      },
     });
   }
 
@@ -108,7 +115,17 @@ export class TotpService {
 
     if (/^\d{6}$/.test(code)) {
       const secret = this.encryption.decrypt(user.totpSecretEncrypted, SECRET_CONTEXT);
-      return verifyTotp(secret, code, this.clock.now());
+      const step = matchTotpStep(secret, code, this.clock.now());
+      if (step === null) return false;
+      // Spend the step: a code is accepted once, even by concurrent requests.
+      const spent = await this.prisma.user.updateMany({
+        where: {
+          id: userId,
+          OR: [{ totpLastUsedStep: null }, { totpLastUsedStep: { lt: step } }],
+        },
+        data: { totpLastUsedStep: step },
+      });
+      return spent.count === 1;
     }
     if (!RECOVERY_CODE.test(code.toUpperCase())) return false;
     const hash = hashRecoveryCode(code);

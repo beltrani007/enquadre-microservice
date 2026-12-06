@@ -29,6 +29,8 @@ async function userWithTotp(email = uniqueEmail()) {
     .set('Cookie', cookie)
     .send({ code: code(secret) })
     .expect(200);
+  // The enabling code is spent; move to the next 30-second step for the next one.
+  t.clock.advance(30_000);
   return {
     email,
     cookie,

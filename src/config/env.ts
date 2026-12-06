@@ -28,11 +28,13 @@ export const envSchema = z
     MAIL_FROM: z.string().min(3).default('PSIEnquadre <no-reply@localhost>'),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === 'production' && env.MAIL_DRIVER === 'memory') {
+    // Both drivers are for development and tests: console would print magic links to the
+    // logs, memory would drop them. Production needs the real provider (deploy phase).
+    if (env.NODE_ENV === 'production') {
       ctx.addIssue({
         code: 'custom',
         path: ['MAIL_DRIVER'],
-        message: 'The memory mailer cannot run in production',
+        message: `The ${env.MAIL_DRIVER} mailer cannot run in production`,
       });
     }
   });

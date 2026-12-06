@@ -1,4 +1,6 @@
 export const SESSION_COOKIE = 'enquadre_session';
+/** Name of the session security scheme in the OpenAPI contract. */
+export const SESSION_SECURITY = 'session';
 
 type Headers = { cookie?: string | undefined; authorization?: string | undefined };
 

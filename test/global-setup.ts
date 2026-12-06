@@ -10,6 +10,8 @@ export default function setup(): void {
     });
   } catch (error) {
     const stderr = (error as { stderr?: Buffer }).stderr?.toString() ?? '';
-    throw new Error(`Could not apply the migrations before the tests:\n${stderr}`);
+    throw new Error(`Could not apply the migrations before the tests:\n${stderr}`, {
+      cause: error,
+    });
   }
 }

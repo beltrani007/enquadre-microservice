@@ -58,18 +58,25 @@ export function generateTotp(secret: string, at: Date): string {
   return hotp(base32Decode(secret), Math.floor(at.getTime() / 1000 / STEP_SECONDS));
 }
 
-/** Accepts the current step and one step before or after, for clock drift. */
-export function verifyTotp(secret: string, code: string, at: Date, window = 1): boolean {
-  if (!/^\d{6}$/.test(code)) return false;
+/**
+ * The 30-second step `code` belongs to, accepting the current step and one
+ * before or after for clock drift; null when the code is not valid.
+ */
+export function matchTotpStep(secret: string, code: string, at: Date, window = 1): number | null {
+  if (!/^\d{6}$/.test(code)) return null;
   const key = base32Decode(secret);
   const counter = Math.floor(at.getTime() / 1000 / STEP_SECONDS);
-  let valid = false;
+  let matched: number | null = null;
   for (let offset = -window; offset <= window; offset++) {
     const expected = hotp(key, counter + offset);
     // Compare every candidate in constant time and do not stop early.
-    if (timingSafeEqual(Buffer.from(expected), Buffer.from(code))) valid = true;
+    if (timingSafeEqual(Buffer.from(expected), Buffer.from(code))) matched = counter + offset;
   }
-  return valid;
+  return matched;
+}
+
+export function verifyTotp(secret: string, code: string, at: Date, window = 1): boolean {
+  return matchTotpStep(secret, code, at, window) !== null;
 }
 
 export function buildOtpauthUrl(secret: string, account: string, issuer: string): string {

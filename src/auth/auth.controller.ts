@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ApiZodBody, ZodValidationPipe } from '../common/zod';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
-import { AllowMfaPending, CurrentAuth, Public } from './auth.decorators';
+import { AllowMfaPending, ApiSession, CurrentAuth, Public } from './auth.decorators';
 import { AuthService } from './auth.service';
 import type { AuthContext } from './auth.types';
 import { clearSessionCookie, sessionCookie } from './session-cookie';
@@ -48,11 +48,13 @@ export class AuthController {
     return { mfaRequired: session.mfaRequired };
   }
 
+  @ApiSession()
   @Get('me')
   me(@CurrentAuth() auth: AuthContext) {
     return this.auth.me(auth.userId);
   }
 
+  @ApiSession()
   @AllowMfaPending()
   @Post('logout')
   @HttpCode(204)

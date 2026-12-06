@@ -2,7 +2,7 @@ import { Body, Controller, Delete, HttpCode, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ApiZodBody, ZodValidationPipe } from '../common/zod';
-import { AllowMfaPending, CurrentAuth } from './auth.decorators';
+import { AllowMfaPending, ApiSession, CurrentAuth } from './auth.decorators';
 import type { AuthContext } from './auth.types';
 import { TotpService } from './totp.service';
 
@@ -11,6 +11,7 @@ const codeSchema = z.object({ code: z.string().trim().min(6).max(16) });
 type CodeBody = z.infer<typeof codeSchema>;
 
 @ApiTags('auth')
+@ApiSession()
 @Controller('auth/totp')
 export class TotpController {
   constructor(private readonly totp: TotpService) {}
