@@ -46,7 +46,7 @@ export async function createTestApp(): Promise<TestApp> {
 
 /** Extracts the token from the last magic link e-mailed to `email`. */
 export function magicLinkToken(mailer: InMemoryMailer, email: string): string {
-  const message = mailer.lastTo(email);
+  const message = mailer.lastTo(email.trim().toLowerCase());
   const match = /#token=([A-Za-z0-9_-]+)/.exec(message?.text ?? '');
   if (!match?.[1]) throw new Error(`No magic link was sent to ${email}`);
   return match[1];
