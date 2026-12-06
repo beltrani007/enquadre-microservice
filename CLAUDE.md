@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+Guide for Claude sessions working on this repository: the PSIEnquadre backend (NestJS + Prisma + Postgres). The product context is in `README.md` and the implementation plan in `docs/plano-implementacao.md`.
+
+## Language
+
+- All code is written in English: identifiers, file and folder names, routes, comments, test names, log and error messages, commit messages.
+- Brazilian tax terms with no direct translation stay as domain names: `factorR`, `proLabore`, `das`, `inss`, `irrf`, `annexIII`, `cpp`, `rbt12`.
+- Human-facing docs (`README.md`, `docs/`) and PR titles and descriptions are in Portuguese (pt-BR).
+
+## Test-driven development
+
+Every behavior change follows red, green, refactor:
+
+1. **Red:** write the tests for one behavior first (unit, or end to end against Postgres) and run them to see them fail for the expected reason.
+2. **Green:** write only the code that makes them pass.
+3. **Refactor:** clean up with the tests green.
+
+Commit the failing tests (`test: ...`) before the implementation (`feat: ...`/`fix: ...`), so the history shows the test first. A pull request with no tests for its behavior is not ready.
+
+## Commands
+
+| Command           | What it does                                          |
+| ----------------- | ----------------------------------------------------- |
+| `pnpm test`       | Vitest: unit and end-to-end tests (needs Postgres)    |
+| `pnpm lint`       | ESLint, including the tax-engine isolation rule       |
+| `pnpm typecheck`  | `tsc --noEmit`                                        |
+| `pnpm format`     | Prettier                                              |
+| `pnpm build`      | Generates the Prisma client and compiles to `dist/`   |
+| `pnpm db:migrate` | Creates and applies a Prisma migration in development |
+
+Run `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` before every push: it is what CI runs.
+
+## Architecture rules
+
+- `src/tax-engine` is pure TypeScript: no NestJS, Prisma, generated code, I/O or logging. ESLint enforces it. Tax values live in the versioned JSON tables, never in code.
+- Money is integer cents everywhere (database, API, engine); decimal.js only for intermediate math. Months are `YYYY-MM`.
+- Every query on company data filters by the company of the session; never trust an id from the client alone.
+- Patient nicknames, the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database. Tokens are stored only as SHA-256 hashes.
+- Logs, e-mails and the calendar feed never contain patient data, full e-mail addresses, cookies or tokens.
+
+## Git and pull requests
+
+- Commit and open pull requests as the GitHub account **beltrani007**, never p-beltrani. Commits are signed.
+- Conventional commits in English (`feat:`, `fix:`, `test:`, `chore:`, `docs:`, `refactor:`).
+- One pull request per phase of the plan. Phases are stacked: each phase branch starts from the previous one and its pull request targets it until the previous one is merged, then it is retargeted to `main`.
