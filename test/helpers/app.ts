@@ -69,3 +69,32 @@ export function sessionCookieFrom(res: request.Response): string {
   if (!cookie) throw new Error('No session cookie in the response');
   return cookie.split(';')[0]!;
 }
+
+/** Twelve months before December 2026 (the fake clock's month), with the given amounts in R$. */
+export function twelveMonths(revenue = 10_000, proLabore = 2_800) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const date = new Date(Date.UTC(2025, 11 + i, 1));
+    return {
+      month: date.toISOString().slice(0, 7),
+      revenueCents: revenue * 100,
+      proLaboreCents: proLabore * 100,
+    };
+  });
+}
+
+/** Logs in a new user and completes the onboarding; returns the session cookie. */
+export async function onboardedUser(t: TestApp, email: string, overrides: object = {}) {
+  const cookie = await login(t, email);
+  await request(t.server)
+    .post('/v1/onboarding')
+    .set('Cookie', cookie)
+    .send({
+      tradeName: 'Consultório Ana',
+      activityStart: '2024-03-01',
+      termsVersion: '2026-12',
+      history: twelveMonths(),
+      ...overrides,
+    })
+    .expect(201);
+  return cookie;
+}
