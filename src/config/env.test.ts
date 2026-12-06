@@ -1,17 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { loadEnv } from './env';
 
+const base = {
+  DATABASE_URL: 'postgresql://u:s@localhost:5432/db',
+  APP_URL: 'http://localhost:5173',
+  ENCRYPTION_KEYS: `1:${Buffer.alloc(32, 7).toString('base64')}`,
+};
+
 describe('loadEnv', () => {
   it('applies defaults', () => {
-    const env = loadEnv({ DATABASE_URL: 'postgresql://u:s@localhost:5432/db' });
-    expect(env).toMatchObject({ NODE_ENV: 'development', PORT: 3000, LOG_LEVEL: 'info' });
+    const env = loadEnv(base);
+    expect(env).toMatchObject({
+      NODE_ENV: 'development',
+      PORT: 3000,
+      LOG_LEVEL: 'info',
+      MAIL_DRIVER: 'console',
+    });
   });
 
   it('refuses to start without DATABASE_URL and names the variable', () => {
-    expect(() => loadEnv({})).toThrow(/DATABASE_URL/);
+    expect(() => loadEnv({ ...base, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
   });
 
   it('refuses a DATABASE_URL that is not Postgres', () => {
-    expect(() => loadEnv({ DATABASE_URL: 'mysql://u:s@localhost/db' })).toThrow(/DATABASE_URL/);
+    expect(() => loadEnv({ ...base, DATABASE_URL: 'mysql://u:s@localhost/db' })).toThrow(
+      /DATABASE_URL/,
+    );
+  });
+
+  it('requires the encryption keys and validates their format', () => {
+    expect(() => loadEnv({ ...base, ENCRYPTION_KEYS: undefined })).toThrow(/ENCRYPTION_KEYS/);
+    expect(() => loadEnv({ ...base, ENCRYPTION_KEYS: '1:short' })).toThrow(/ENCRYPTION_KEYS/);
+  });
+
+  it('refuses the memory mailer in production', () => {
+    expect(() => loadEnv({ ...base, NODE_ENV: 'production', MAIL_DRIVER: 'memory' })).toThrow(
+      /MAIL_DRIVER/,
+    );
   });
 });
