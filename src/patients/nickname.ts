@@ -1,11 +1,7 @@
 export const NICKNAME_MAX_LENGTH = 40;
 
 export type NicknameProblem =
-  | 'empty'
-  | 'too_long'
-  | 'looks_like_cpf'
-  | 'looks_like_email'
-  | 'control_characters';
+  'empty' | 'too_long' | 'looks_like_cpf' | 'looks_like_email' | 'control_characters';
 
 /**
  * Patients are kept only by nickname or initials (PRD RF-09). This catches

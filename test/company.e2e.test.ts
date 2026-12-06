@@ -165,7 +165,7 @@ describe('company settings', () => {
     expect(res.body).toMatchObject({ invoiceMode: 'per_session', invoiceDay: null });
   });
 
-  it('ignores fields that are not settings', async () => {
+  it('rejects fields that are not settings', async () => {
     const cookie = await onboardedUser(t, uniqueEmail());
     await request(t.server)
       .patch('/v1/company')
