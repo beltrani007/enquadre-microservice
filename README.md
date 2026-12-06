@@ -4,7 +4,7 @@ Backend do **PSIEnquadre**, app que ajuda psicólogas com CNPJ no Simples Nacion
 
 Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continuar pagando 6% e não 15,5%?". Ele também lembra de emitir as notas dos pacientes e de cumprir os prazos fiscais. No MVP, o app calcula, avisa e registra; não emite nota nem transmite declaração.
 
-> **Status:** fase 1 (fundação) pronta; fase 2 (motor fiscal) em andamento. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
+> **Status:** fases 1 (fundação) e 2 (motor fiscal) prontas; fase 3 (dados e conta) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
 
 ## O que o backend entrega
 

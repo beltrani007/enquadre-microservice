@@ -1,0 +1,85 @@
+{
+  "id": "simples-nacional-2018",
+  "source": "LC 123/2006, Anexos III e V, com a redação da LC 155/2016 (vigente desde 2018-01). Percentuais de CPP da partilha conforme a PRD; pendente conferência contra a LC 123 e um extrato do PGDAS-D. Sem data de fim até a publicação de uma nova versão das tabelas (as de 2027 entram como nova vigência, RNF-02).",
+  "validFrom": "2018-01",
+  "validTo": null,
+  "factorRThreshold": 0.28,
+  "annexes": {
+    "III": [
+      {
+        "upToCents": 18000000,
+        "nominalRate": 0.06,
+        "deductionCents": 0,
+        "cppShare": 0.434
+      },
+      {
+        "upToCents": 36000000,
+        "nominalRate": 0.112,
+        "deductionCents": 936000,
+        "cppShare": 0.434
+      },
+      {
+        "upToCents": 72000000,
+        "nominalRate": 0.135,
+        "deductionCents": 1764000,
+        "cppShare": 0.434
+      },
+      {
+        "upToCents": 180000000,
+        "nominalRate": 0.16,
+        "deductionCents": 3564000,
+        "cppShare": 0.434
+      },
+      {
+        "upToCents": 360000000,
+        "nominalRate": 0.21,
+        "deductionCents": 12564000,
+        "cppShare": 0.434
+      },
+      {
+        "upToCents": 480000000,
+        "nominalRate": 0.33,
+        "deductionCents": 64800000,
+        "cppShare": 0.305
+      }
+    ],
+    "V": [
+      {
+        "upToCents": 18000000,
+        "nominalRate": 0.155,
+        "deductionCents": 0,
+        "cppShare": 0.2885
+      },
+      {
+        "upToCents": 36000000,
+        "nominalRate": 0.18,
+        "deductionCents": 450000,
+        "cppShare": 0.2785
+      },
+      {
+        "upToCents": 72000000,
+        "nominalRate": 0.195,
+        "deductionCents": 990000,
+        "cppShare": 0.2385
+      },
+      {
+        "upToCents": 180000000,
+        "nominalRate": 0.205,
+        "deductionCents": 1710000,
+        "cppShare": 0.2385
+      },
+      {
+        "upToCents": 360000000,
+        "nominalRate": 0.23,
+        "deductionCents": 6210000,
+        "cppShare": 0.2385
+      },
+      {
+        "upToCents": 480000000,
+        "nominalRate": 0.305,
+        "deductionCents": 54000000,
+        "cppShare": 0.295
+      }
+    ]
+  }
+}
