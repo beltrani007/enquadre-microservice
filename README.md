@@ -4,7 +4,7 @@ Backend do **PSIEnquadre**, app que ajuda psicólogas com CNPJ no Simples Nacion
 
 Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continuar pagando 6% e não 15,5%?". Ele também lembra de emitir as notas dos pacientes e de cumprir os prazos fiscais. No MVP, o app calcula, avisa e registra; não emite nota nem transmite declaração.
 
-> **Status:** planejamento. Ainda não há código. O plano de implementação está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md) e a primeira fase é a fundação do projeto.
+> **Status:** fase 1 (fundação) pronta; fase 2 (motor fiscal) em andamento. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
 
 ## O que o backend entrega
 
@@ -16,15 +16,15 @@ Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continua
 
 ## Stack
 
-| Camada | Escolha |
-| --- | --- |
-| Linguagem | TypeScript (strict) |
-| API | NestJS, REST com contrato OpenAPI |
-| Banco | PostgreSQL com Prisma |
-| Testes | Vitest, fast-check, Testcontainers, Supertest |
+| Camada               | Escolha                                                                      |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Linguagem            | TypeScript (strict)                                                          |
+| API                  | NestJS, REST com contrato OpenAPI                                            |
+| Banco                | PostgreSQL com Prisma                                                        |
+| Testes               | Vitest, fast-check, Testcontainers, Supertest                                |
 | Hospedagem do piloto | Render (API) e Neon (Postgres), os dois nos EUA (leste), em planos gratuitos |
-| Agendamento | GitHub Actions agendado |
-| E-mail | Resend ou Brevo, plano gratuito |
+| Agendamento          | GitHub Actions agendado                                                      |
+| E-mail               | Resend ou Brevo, plano gratuito                                              |
 
 O frontend (PWA) fica em outro repositório e consome esta API pelo OpenAPI.
 
@@ -34,12 +34,14 @@ Monólito modular: um processo NestJS com módulos separados e um **motor fiscal
 
 ```
 src/
-  motor-fiscal/   funções puras + tabelas fiscais versionadas por vigência
-  auth/  empresa/  competencias/  pacientes/  notas/
-  calculos/  prazos/  agenda/  lembretes/  lgpd/
+  tax-engine/     funções puras + tabelas fiscais versionadas por vigência
+  auth/  company/  monthly-records/  patients/  invoices/
+  dashboard/  deadlines/  calendar/  reminders/  privacy/
   common/         cripto, config, guard da empresa, erros
 prisma/           schema, migrations, seed das tabelas fiscais
 ```
+
+O código (identificadores, rotas, comentários, testes e mensagens de commit) é escrito em inglês. Termos fiscais brasileiros sem tradução direta ficam como nomes de domínio: `factorR`, `proLabore`, `das`, `inss`, `irrf`, `annexIII`.
 
 ## Princípios
 
@@ -50,7 +52,24 @@ prisma/           schema, migrations, seed das tabelas fiscais
 
 ## Como rodar
 
-Os comandos de instalação, testes e execução local entram aqui na fase 1, junto com o `docker-compose` do Postgres.
+Requisitos: Node 22 (`.nvmrc`), pnpm 10 e Docker (ou um Postgres 16 local).
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm db:up        # Postgres do docker-compose
+pnpm dev          # API em http://localhost:3000
+```
+
+| Comando          | O que faz                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm test`      | Testes unitários e ponta a ponta (Vitest); os de ponta a ponta usam o Postgres do `.env` |
+| `pnpm lint`      | ESLint, inclusive a regra que impede o motor fiscal de importar NestJS, Prisma ou I/O    |
+| `pnpm typecheck` | Checagem de tipos sem gerar arquivos                                                     |
+| `pnpm format`    | Prettier                                                                                 |
+| `pnpm build`     | Gera o client do Prisma e compila para `dist/`                                           |
+
+Rotas úteis: `GET /health` (não toca no banco), `GET /health/db`, documentação em `/v1/docs` e contrato em `/v1/openapi.json`.
 
 ## Documentação
 
