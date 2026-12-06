@@ -1,0 +1,12 @@
+// PSIEnquadre database schema. Models arrive in phase 3 (data and accounts).
+// See docs/plano-implementacao.md, section "Modelo de dados".
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
