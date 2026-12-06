@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -30,10 +30,11 @@ export interface TestApp {
   prisma: PrismaService;
 }
 
-export async function createTestApp(): Promise<TestApp> {
+/** `controllers` adds test-only routes, e.g. to exercise guards. */
+export async function createTestApp(controllers: Type[] = []): Promise<TestApp> {
   const clock = new FakeClock();
   const mailer = new InMemoryMailer();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers })
     .overrideProvider(CLOCK)
     .useValue(clock)
     .overrideProvider(MAILER)
