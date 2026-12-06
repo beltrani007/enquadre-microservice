@@ -121,6 +121,30 @@ describe('login with TOTP', () => {
     await request(t.server).get('/v1/auth/me').set('Cookie', cookie).expect(200);
   });
 
+  it('accepts each TOTP code once (no replay inside the 90-second window)', async () => {
+    const { email, secret } = await userWithTotp();
+    const used = code(secret);
+    const first = await login(t, email);
+    await request(t.server)
+      .post('/v1/auth/totp/verify')
+      .set('Cookie', first)
+      .send({ code: used })
+      .expect(200);
+
+    const second = await login(t, email);
+    await request(t.server)
+      .post('/v1/auth/totp/verify')
+      .set('Cookie', second)
+      .send({ code: used })
+      .expect(401);
+    t.clock.advance(30_000);
+    await request(t.server)
+      .post('/v1/auth/totp/verify')
+      .set('Cookie', second)
+      .send({ code: code(secret) })
+      .expect(200);
+  });
+
   it('accepts each recovery code once', async () => {
     const { email, recoveryCodes } = await userWithTotp();
     const first = await login(t, email);

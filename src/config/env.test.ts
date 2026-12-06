@@ -33,6 +33,12 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, ENCRYPTION_KEYS: '1:short' })).toThrow(/ENCRYPTION_KEYS/);
   });
 
+  it('refuses the console mailer in production, since it would print magic links to the logs', () => {
+    expect(() => loadEnv({ ...base, NODE_ENV: 'production', MAIL_DRIVER: 'console' })).toThrow(
+      /MAIL_DRIVER/,
+    );
+  });
+
   it('refuses the memory mailer in production', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production', MAIL_DRIVER: 'memory' })).toThrow(
       /MAIL_DRIVER/,

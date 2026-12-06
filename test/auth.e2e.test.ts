@@ -167,4 +167,21 @@ describe('sessions', () => {
       ]),
     );
   });
+
+  it('documents which routes need the session cookie', async () => {
+    const res = await request(t.server).get('/v1/openapi.json').expect(200);
+    const contract = res.body as {
+      components: { securitySchemes: Record<string, unknown> };
+      paths: Record<string, Record<string, { security?: unknown[] }>>;
+    };
+
+    expect(contract.components.securitySchemes['session']).toEqual({
+      type: 'apiKey',
+      in: 'cookie',
+      name: 'enquadre_session',
+    });
+    expect(contract.paths['/v1/auth/me']?.['get']?.security).toEqual([{ session: [] }]);
+    expect(contract.paths['/v1/auth/totp/setup']?.['post']?.security).toEqual([{ session: [] }]);
+    expect(contract.paths['/v1/auth/magic-link']?.['post']?.security).toBeUndefined();
+  });
 });

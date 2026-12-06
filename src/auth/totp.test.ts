@@ -5,6 +5,7 @@ import {
   buildOtpauthUrl,
   generateTotp,
   generateTotpSecret,
+  matchTotpStep,
   verifyTotp,
 } from './totp';
 
@@ -43,6 +44,15 @@ describe('TOTP', () => {
     expect(verifyTotp(RFC_SECRET, at(30), now)).toBe(true);
     expect(verifyTotp(RFC_SECRET, at(-60), now)).toBe(false);
     expect(verifyTotp(RFC_SECRET, at(60), now)).toBe(false);
+  });
+
+  it('returns the 30-second step a code belongs to, for replay protection', () => {
+    const now = new Date(1_234_567_890 * 1000);
+    const step = Math.floor(1_234_567_890 / 30);
+    const previous = generateTotp(RFC_SECRET, new Date(now.getTime() - 30_000));
+    expect(matchTotpStep(RFC_SECRET, generateTotp(RFC_SECRET, now), now)).toBe(step);
+    expect(matchTotpStep(RFC_SECRET, previous, now)).toBe(step - 1);
+    expect(matchTotpStep(RFC_SECRET, '000000', now)).toBeNull();
   });
 
   it('rejects malformed codes', () => {
