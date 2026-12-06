@@ -13,7 +13,7 @@
     "build": "prisma generate && nest build",
     "start": "node dist/main.js",
     "dev": "nest start --watch --exec \"node --env-file-if-exists=.env\"",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
@@ -22,7 +22,10 @@
     "db:up": "docker compose up -d --wait postgres",
     "db:migrate": "prisma migrate dev",
     "db:seed": "node --env-file-if-exists=.env dist/tax-tables/seed.cli.js",
-    "db:deploy": "prisma migrate deploy && node dist/tax-tables/seed.cli.js"
+    "db:deploy": "prisma migrate deploy && node dist/tax-tables/seed.cli.js",
+    "test:cov": "vitest run --coverage",
+    "db:validate": "prisma validate",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm db:validate && pnpm test:cov && pnpm build"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
@@ -47,6 +50,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
