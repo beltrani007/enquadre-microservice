@@ -1,0 +1,209 @@
+## 1. Antes do primeiro acesso, as rotas da empresa pedem o onboarding
+$ curl -X GET /v1/company
+HTTP/1.1 403 Forbidden
+{
+  "statusCode": 403,
+  "code": "company_required"
+}
+
+## 2. Primeiro acesso: empresa, termos e os 12 meses anteriores (R$ 10.000 de faturamento e R$ 2.800 de pró-labore por mês)
+$ curl -X POST /v1/onboarding -d '{"tradeName":"Consultório Ana","activityStart":"2024-03-01","termsVersion":"2026-12","history":[…12 meses…]}'
+{
+  "id": "9ebdb846-77ec-43e2-bdd0-8eee53525d3b",
+  "tradeName": "Consultório Ana",
+  "activityStart": "2024-03-01",
+  "factorRTarget": 0.28,
+  "includeCppInPayroll": false,
+  "proLaboreDay": 5,
+  "invoiceMode": "last_business_day",
+  "invoiceDay": null,
+  "irrfDependents": 0,
+  "emailReminders": true
+}
+
+## 3. Ajustes: meta de 29% e notas num dia fixo
+$ curl -X PATCH /v1/company -d '{"factorRTarget":0.29,"invoiceMode":"fixed_day","invoiceDay":10}'
+HTTP/1.1 200 OK
+{
+  "id": "9ebdb846-77ec-43e2-bdd0-8eee53525d3b",
+  "tradeName": "Consultório Ana",
+  "activityStart": "2024-03-01",
+  "factorRTarget": 0.29,
+  "includeCppInPayroll": false,
+  "proLaboreDay": 5,
+  "invoiceMode": "fixed_day",
+  "invoiceDay": 10,
+  "irrfDependents": 0,
+  "emailReminders": true
+}
+
+## 4. Pacientes só por apelido: CPF e e-mail são recusados
+$ curl -X POST /v1/patients -d '{"nickname":"Ana 123.456.789-09","sessionFeeCents":20000,"defaultSessionsPerMonth":4}'
+HTTP/1.1 400 Bad Request
+{
+  "statusCode": 400,
+  "code": "invalid_nickname",
+  "problem": "looks_like_cpf"
+}
+
+$ curl -X POST /v1/patients -d '{"nickname":"Ana P.","sessionFeeCents":20000,"defaultSessionsPerMonth":4,"documentType":"nfse_receipt"}'
+HTTP/1.1 201 Created
+{
+  "id": "59c7c040-17b5-4431-adcc-08cd346e04e0",
+  "nickname": "Ana P.",
+  "sessionFeeCents": 20000,
+  "defaultSessionsPerMonth": 4,
+  "documentType": "nfse_receipt",
+  "status": "active"
+}
+
+## 5. Caio pausa a terapia
+$ curl -X PATCH /v1/patients/05fc8196-a136-4df9-8e32-2d5b4bbcd6c9 -d '{"status":"paused"}'
+HTTP/1.1 200 OK
+{
+  "id": "05fc8196-a136-4df9-8e32-2d5b4bbcd6c9",
+  "nickname": "Caio",
+  "sessionFeeCents": 30000,
+  "defaultSessionsPerMonth": 4,
+  "documentType": "nfse",
+  "status": "paused"
+}
+
+## 6. Checklist de notas de dezembro: só pacientes ativos, com o valor da sessão do mês
+$ curl -X GET /v1/invoices/2026-12
+HTTP/1.1 200 OK
+{
+  "month": "2026-12",
+  "totalCents": 130000,
+  "pendingInvoices": 2,
+  "pendingReceipts": 1,
+  "items": [
+    {
+      "patientId": "59c7c040-17b5-4431-adcc-08cd346e04e0",
+      "nickname": "Ana P.",
+      "documentType": "nfse_receipt",
+      "sessions": 4,
+      "sessionFeeCents": 20000,
+      "totalCents": 80000,
+      "invoiceIssuedAt": null,
+      "receiptIssuedAt": null
+    },
+    {
+      "patientId": "9a56deae-8553-4989-a945-e06e707e2144",
+      "nickname": "Bia",
+      "documentType": "nfse",
+      "sessions": 2,
+      "sessionFeeCents": 25000,
+      "totalCents": 50000,
+      "invoiceIssuedAt": null,
+      "receiptIssuedAt": null
+    }
+  ]
+}
+
+## 7. Faturamento de dezembro previsto pela soma dos pacientes (4 × 200 + 2 × 250)
+$ curl -X GET /v1/monthly-records?from=2026-11&to=2026-12
+HTTP/1.1 200 OK
+[
+  {
+    "month": "2026-11",
+    "revenueCents": 1000000,
+    "revenueSource": "reported",
+    "reportedRevenueCents": 1000000,
+    "patientsRevenueCents": null,
+    "proLaboreCents": 280000,
+    "otherPayrollCents": 0,
+    "actualDasCents": null,
+    "proLaborePaidAt": null,
+    "closedAt": null
+  },
+  {
+    "month": "2026-12",
+    "revenueCents": 130000,
+    "revenueSource": "patients",
+    "reportedRevenueCents": null,
+    "patientsRevenueCents": 130000,
+    "proLaboreCents": null,
+    "otherPayrollCents": 0,
+    "actualDasCents": null,
+    "proLaborePaidAt": null,
+    "closedAt": null
+  }
+]
+
+## 8. Ana teve 5 sessões; a nota e o recibo foram emitidos
+$ curl -X PATCH /v1/invoices/2026-12/59c7c040-17b5-4431-adcc-08cd346e04e0 -d '{"sessions":5,"invoiceIssued":true,"receiptIssued":true}'
+HTTP/1.1 200 OK
+{
+  "patientId": "59c7c040-17b5-4431-adcc-08cd346e04e0",
+  "nickname": "Ana P.",
+  "documentType": "nfse_receipt",
+  "sessions": 5,
+  "sessionFeeCents": 20000,
+  "totalCents": 100000,
+  "invoiceIssuedAt": "2026-12-06T06:15:32.096Z",
+  "receiptIssuedAt": "2026-12-06T06:15:32.096Z"
+}
+
+## 9. A previsão acompanha o checklist
+$ curl -X GET /v1/monthly-records?from=2026-12&to=2026-12
+HTTP/1.1 200 OK
+[
+  {
+    "month": "2026-12",
+    "revenueCents": 150000,
+    "revenueSource": "patients",
+    "reportedRevenueCents": null,
+    "patientsRevenueCents": 150000,
+    "proLaboreCents": null,
+    "otherPayrollCents": 0,
+    "actualDasCents": null,
+    "proLaborePaidAt": null,
+    "closedAt": null
+  }
+]
+
+## 10. A usuária sobrescreve o faturamento e informa o pró-labore
+$ curl -X PUT /v1/monthly-records/2026-12 -d '{"revenueCents":1120000,"proLaboreCents":314000}'
+HTTP/1.1 200 OK
+{
+  "month": "2026-12",
+  "revenueCents": 1120000,
+  "revenueSource": "reported",
+  "reportedRevenueCents": 1120000,
+  "patientsRevenueCents": 150000,
+  "proLaboreCents": 314000,
+  "otherPayrollCents": 0,
+  "actualDasCents": null,
+  "proLaborePaidAt": null,
+  "closedAt": null
+}
+
+## 11. E volta para a previsão pelos pacientes
+$ curl -X PUT /v1/monthly-records/2026-12 -d '{"revenueCents":null}'
+HTTP/1.1 200 OK
+{
+  "month": "2026-12",
+  "revenueCents": 150000,
+  "revenueSource": "patients",
+  "reportedRevenueCents": null,
+  "patientsRevenueCents": 150000,
+  "proLaboreCents": 314000,
+  "otherPayrollCents": 0,
+  "actualDasCents": null,
+  "proLaborePaidAt": null,
+  "closedAt": null
+}
+
+## 12. Meses fora do intervalo são recusados
+$ curl -X PUT /v1/monthly-records/2027-01 -d '{"revenueCents":100}'
+HTTP/1.1 400 Bad Request
+{
+  "statusCode": 400,
+  "code": "month_out_of_range",
+  "allowed": {
+    "from": "2024-03",
+    "to": "2026-12"
+  }
+}
+

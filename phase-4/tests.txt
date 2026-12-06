@@ -1,0 +1,176 @@
+
+ RUN  v5.1.2 /home/user/enquadre-microservice
+
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > creates the company with the plan defaults and the 12 previous months 337ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > lists the last 12 months by default, ending in the current month 444ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > accepts settings at onboarding 56ms
+ ✓ test/invoices.e2e.test.ts > monthly invoice checklist (PRD RF-10) > opens the month with the active patients and their defaults 523ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > forecasts the revenue of the month from the patients (sessions × fee) 98ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > happens once per user 54ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > is all or nothing 34ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects a month that has not ended yet 41ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects a month before the activity start 24ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > follows the checklist when sessions change 125ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects amounts in reais instead of cents 18ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects a negative amount 20ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects a target outside 28% to 30% 24ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects fixed invoice day without the day 31ms
+ ✓ test/invoices.e2e.test.ts > monthly invoice checklist (PRD RF-10) > keeps the fee of the month when the patient fee changes, and adds new patients 153ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > lets the user override the forecast and go back to it 114ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects a pró-labore day after the 28th 24ms
+ ✓ test/company.e2e.test.ts > POST /v1/onboarding > rejects no terms version 17ms
+ ✓ test/company.e2e.test.ts > company settings > answers 403 company_required before the onboarding 19ms
+ ✓ test/invoices.e2e.test.ts > monthly invoice checklist (PRD RF-10) > edits sessions and marks invoices and receipts as issued 177ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > corrects a past month, including the actual DAS 72ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > shows months without data as empty 36ms
+ ✓ test/company.e2e.test.ts > company settings > reads and updates the settings 68ms
+ ✓ test/company.e2e.test.ts > company settings > keeps the invoice day consistent with the invoice mode 59ms
+ ✓ test/company.e2e.test.ts > company settings > rejects fields that are not settings 41ms
+ ✓ test/invoices.e2e.test.ts > monthly invoice checklist (PRD RF-10) > refuses a receipt for a patient who only needs the NFS-e 96ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > rejects a future month 50ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > rejects a month before the activity start 53ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > rejects an invalid month 52ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > rejects amounts in reais 46ms
+ ✓ test/monthly-records.e2e.test.ts > monthly records (PRD RF-01 and RF-02) > rejects ranges that are inverted or longer than 36 months 30ms
+ ✓ test/invoices.e2e.test.ts > monthly invoice checklist (PRD RF-10) > answers 404 for a patient outside the month or the company 183ms
+ ✓ test/invoices.e2e.test.ts > monthly invoice checklist (PRD RF-10) > accepts months from the activity start to next month 106ms
+ ✓ test/totp.e2e.test.ts > TOTP setup > returns a secret and an otpauth URL and keeps the secret encrypted 253ms
+ ✓ test/totp.e2e.test.ts > TOTP setup > enables TOTP only with a valid code and returns 10 recovery codes 62ms
+ ✓ test/totp.e2e.test.ts > TOTP setup > refuses enable without setup and setup when TOTP is already on 53ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > keeps the new session pending until the code is entered 63ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > e-mails a link to the frontend with the token in the fragment 166ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > answers the same for any e-mail and creates no account before the link is used 20ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > stores only the hash of the token 17ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link > rejects an invalid e-mail 9ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > creates the account on first use and opens a session in an HttpOnly cookie 37ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > accepts each TOTP code once (no replay inside the 90-second window) 96ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > accepts each recovery code once 88ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > normalizes the e-mail, so case and spaces lead to the same account 75ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > accepts each link only once 23ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > creates a patient and keeps the nickname encrypted in the database 376ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > expires the link after 15 minutes 16ms
+ ✓ test/auth.e2e.test.ts > POST /v1/auth/magic-link/verify > rejects unknown and missing tokens 7ms
+ ✓ test/auth.e2e.test.ts > sessions > protects routes by default and identifies the user 33ms
+ ✓ test/auth.e2e.test.ts > sessions > accepts a Bearer token outside production 21ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > defaults to NFS-e only 75ms
+ ✓ test/auth.e2e.test.ts > sessions > expires after 30 days without use and renews with use 56ms
+ ✓ test/auth.e2e.test.ts > sessions > ends the session on logout and clears the cookie 22ms
+ ✓ test/auth.e2e.test.ts > sessions > keeps health and the contract public and documents the auth routes 5ms
+ ✓ test/auth.e2e.test.ts > sessions > documents which routes need the session cookie 3ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > ends the pending session after 5 wrong codes 127ms
+ ✓ test/totp.e2e.test.ts > login with TOTP > turns TOTP off with a valid code 100ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > rejects a CPF in the nickname 61ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > rejects an e-mail in the nickname 45ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > rejects an empty nickname 43ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > rejects fees in reais and impossible session counts 56ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > lists active and paused patients by nickname, and archived ones on request 124ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > updates a patient 62ms
+ ✓ test/patients.e2e.test.ts > patients (PRD RF-09) > never reaches another user's patient 134ms
+ ✓ test/database.e2e.test.ts > tax table seed > stores every versioned JSON table and is idempotent 208ms
+ ✓ test/database.e2e.test.ts > tax table seed > refuses to change a table already stored (a new validity is a new table) 10ms
+ ✓ test/database.e2e.test.ts > schema > applies the company defaults from the plan 27ms
+ ✓ test/database.e2e.test.ts > schema > allows one company per user 26ms
+ ✓ test/database.e2e.test.ts > schema > keeps one monthly record per company and month 29ms
+ ✓ test/database.e2e.test.ts > schema > deletes every row of the account when the user is deleted (RNF-03) 90ms
+ ✓ test/company-guard.e2e.test.ts > CompanyGuard > gives each user only her own company data 338ms
+ ✓ test/company-guard.e2e.test.ts > CompanyGuard > asks for onboarding when the user has no company yet 29ms
+ ✓ test/company-guard.e2e.test.ts > CompanyGuard > still requires a session 4ms
+ ✓ src/tax-engine/properties.test.ts > tax engine properties > paying the minimum pró-labore brings the projected Fator R to the target 206ms
+ ✓ src/tax-engine/properties.test.ts > tax engine properties > IRRF is never negative and net pay never exceeds gross 7ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > CT-10: December 2026 dates 9ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > CT-11: DMED 2027 is due on the last business day of February 0ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > adds DEFIS on March 31 and annual items only in their months 0ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > places invoices on the fixed day when configured 0ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > returns items sorted by due date 0ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > keeps every adjusted date on a business day in 2026 and 2027 5ms
+ ✓ src/tax-engine/deadlines.test.ts > generateDeadlines > rejects invalid days 1ms
+ ✓ src/tax-engine/deadlines.test.ts > deadlineStatus > classifies deadlines (RF-13) 0ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-01: exactly at the threshold 4ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-02: high revenue month 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-03: already in Annex V (PRD typo: 24% should read 20%) 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-04: minimum wage floor 1ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-05: CPP decides the annex > with CPP: 600 × 43.40% = 260.40 a month, FS12 = 34,324.80, 28.6%, Annex III 2ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-05: CPP decides the annex > without CPP: 26.0%, Annex V 0ms
+ ✓ src/tax-engine/assessment.test.ts > PRD calculation cases > CT-06: first month of activity 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > reproduces the December 2026 screen numbers 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > uses the reported pró-labore and warns when it is below the minimum 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > warns when the projected Fator R is between 28% and the target 1ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > warns about incomplete history and proportionalizes the band 3ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > rejects a target outside 28% to 30% 2ms
+ ✓ src/tax-engine/assessment.test.ts > assessMonth > fails when no table is valid in the month 0ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health answers without touching the database 30ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > GET /health/db queries the database 140ms
+ ✓ test/health.e2e.test.ts > health and OpenAPI > publishes the OpenAPI contract at /v1/openapi.json 4ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > parses versioned base64 keys and picks the highest version as current 3ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "" 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "abc" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "0:wbWUeVJpO/Y2EYMFRQdz/9nCdtc0VzSjzOVLJ96AKmI=" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "1:QYeR1pWiMZzNO3GsmcqlNw==" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > parseEncryptionKeys > rejects "1:oa3t2hMw6dg/tpPEG1rtBqcozYlIK/mV1WglNERKNvk=,1:TYvotAbF2q2IQLGX5KZz4rKe0ifu+T5t4GTA09a5zKw=" 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > round-trips a value and tags it with the current key version 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > uses a random nonce, so the same value encrypts differently each time 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > decrypts values written with an older key 1ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > refuses a value moved to another field (context is authenticated) 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > refuses tampered ciphertext 0ms
+ ✓ src/common/crypto/encryption.service.test.ts > EncryptionService > refuses unknown key versions and malformed values 0ms
+ ✓ src/auth/totp.test.ts > base32 > encodes and decodes RFC 4648 base32 without padding 3ms
+ ✓ src/auth/totp.test.ts > base32 > rejects invalid characters 1ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 59 s 1ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 1111111109 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 1111111111 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 1234567890 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > matches the RFC 6238 vector at 2000000000 s 0ms
+ ✓ src/auth/totp.test.ts > TOTP > accepts the previous and next 30-second steps and nothing beyond 1ms
+ ✓ src/auth/totp.test.ts > TOTP > returns the 30-second step a code belongs to, for replay protection 1ms
+ ✓ src/auth/totp.test.ts > TOTP > rejects malformed codes 0ms
+ ✓ src/auth/totp.test.ts > TOTP > generates 160-bit secrets 1ms
+ ✓ src/auth/totp.test.ts > TOTP > builds the otpauth URL for authenticator apps 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-07: the reducer zeroes the IRRF 6ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-08: partial reducer 1ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > CT-09: above the INSS ceiling 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > applies the full reducer up to R$ 5,000.00 and the partial one above it 1ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > stops reducing at R$ 7,350.00 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > uses the legal deduction when dependents make it larger 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > pays the minimum wage with no IRRF 0ms
+ ✓ src/tax-engine/payroll.test.ts > computeProLaboreCost > rejects amounts that are not integer cents 1ms
+ ✓ src/config/env.test.ts > loadEnv > applies defaults 5ms
+ ✓ src/config/env.test.ts > loadEnv > refuses to start without DATABASE_URL and names the variable 2ms
+ ✓ src/config/env.test.ts > loadEnv > refuses a DATABASE_URL that is not Postgres 1ms
+ ✓ src/config/env.test.ts > loadEnv > requires the encryption keys and validates their format 1ms
+ ✓ src/config/env.test.ts > loadEnv > refuses the console mailer in production, since it would print magic links to the logs 0ms
+ ✓ src/config/env.test.ts > loadEnv > refuses the memory mailer in production 0ms
+ ✓ src/common/crypto/tokens.test.ts > tokens > generates 32 random bytes as base64url 2ms
+ ✓ src/common/crypto/tokens.test.ts > tokens > hashes with SHA-256 as hex 1ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > accepts "Ana P." 1ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > accepts "J.M." 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > accepts "Paciente 3" 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > accepts "Bia (terças)" 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > rejects "" as empty 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > rejects "   " as empty 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > rejects "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" as too_long 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > rejects "Ana 123.456.789-09" as looks_like_cpf 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > rejects "12345678909" as looks_like_cpf 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > rejects "ana@example.com" as looks_like_email 0ms
+ ✓ src/patients/nickname.test.ts > nicknameProblem (PRD RF-09: nickname or initials only) > rejects "Ana\nSilva" as control_characters 0ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > selects tables by validity 3ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > rejects overlapping tables 1ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > rejects unsorted IRRF brackets 0ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > includes the band limit in the band 1ms
+ ✓ src/tax-engine/tables.test.ts > tax tables > computes the effective rate of the second band 1ms
+ ✓ src/auth/session-cookie.test.ts > session cookie > reads the session token from the Cookie header 2ms
+ ✓ src/auth/session-cookie.test.ts > session cookie > accepts a Bearer token only when allowed (development and tests) 0ms
+ ✓ src/auth/session-cookie.test.ts > session cookie > serializes an HttpOnly, SameSite=Lax cookie, Secure in production 1ms
+ ✓ src/common/time.test.ts > São Paulo calendar > uses the São Paulo date, not UTC 2ms
+ ✓ src/common/time.test.ts > São Paulo calendar > turns the month at midnight in São Paulo 1ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > drops the query string 2ms
+ ✓ src/app.module.test.ts > sanitizeLoggedUrl > hides the secret calendar token 0ms
+
+ Test Files  22 passed (22)
+      Tests  163 passed (163)
+   Start at  06:15:06
+   Duration  7.36s (tests 54%, import 40%, transform 4%, setup 1%, worker 1%)
+
+     Import  107 modules were evaluated 749 times · 5.97s total, 40% of tracked time
+             ~1.28s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
