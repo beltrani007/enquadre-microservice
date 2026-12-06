@@ -1,0 +1,26 @@
+{
+  "id": "payroll-2026",
+  "source": "Salário mínimo, teto do INSS, tabela progressiva mensal do IRRF e redutor da Lei 15.270/2025, conforme a PRD. Limites das faixas 2 a 4 do IRRF pendentes de conferência com a tabela oficial.",
+  "validFrom": "2026-01",
+  "validTo": "2026-12",
+  "minimumWageCents": 162100,
+  "inss": { "rate": 0.11, "ceilingCents": 847555 },
+  "irrf": {
+    "brackets": [
+      { "upToCents": 242880, "rate": 0, "deductionCents": 0 },
+      { "upToCents": 282665, "rate": 0.075, "deductionCents": 18216 },
+      { "upToCents": 375105, "rate": 0.15, "deductionCents": 39416 },
+      { "upToCents": 466468, "rate": 0.225, "deductionCents": 67549 },
+      { "upToCents": null, "rate": 0.275, "deductionCents": 90873 }
+    ],
+    "dependentDeductionCents": 18959,
+    "simplifiedDiscountCents": 60720
+  },
+  "irrfReducer": {
+    "fullReductionUpToCents": 500000,
+    "fullReductionMaxCents": 31289,
+    "partialReductionUpToCents": 735000,
+    "partialConstantCents": 97862,
+    "partialFactor": 0.133145
+  }
+}
