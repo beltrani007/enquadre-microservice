@@ -27,13 +27,15 @@ jobs:
     env:
       DATABASE_URL: postgresql://enquadre:enquadre@localhost:5432/enquadre
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Fails on any known vulnerability, of any severity, in any dependency.
+      - run: pnpm audit --audit-level low
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
