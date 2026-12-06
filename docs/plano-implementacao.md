@@ -113,7 +113,7 @@ O login não usa senha, e nada que identifique um paciente sai do backend sem a 
 - A resposta de `POST /auth/magic-link` é sempre igual, exista ou não a conta.
 - A sessão usa token opaco num cookie `HttpOnly`, `Secure`, `SameSite=Lax`, com validade de 30 dias renovada pelo uso.
 - API e front ficam em subdomínios do mesmo domínio (`api.` e `app.`), para o cookie funcionar no Safari. Em desenvolvimento, aceita `Authorization: Bearer`.
-- O TOTP é opcional (otplib, janela de ±1 passo). O segredo fica cifrado e há 10 códigos de recuperação com hash.
+- O TOTP é opcional (RFC 6238 implementado no backend, sem dependência extra, janela de ±1 passo; 5 códigos errados encerram a sessão pendente). O segredo fica cifrado e há 10 códigos de recuperação com hash.
 
 **Criptografia**
 
@@ -124,7 +124,7 @@ O login não usa senha, e nada que identifique um paciente sai do backend sem a 
 **Proteções da API**
 
 - Limite de requisições: 5 pedidos de magic link por hora por e-mail e por IP, e limite geral por sessão (@nestjs/throttler).
-- helmet, CORS restrito ao domínio do front e validação de toda entrada com class-validator.
+- helmet, CORS restrito ao domínio do front e validação de toda entrada com zod (o mesmo schema gera o contrato OpenAPI).
 - Todo acesso filtra por `empresa_id` da sessão, num guard único, para uma usuária nunca ler dados de outra.
 - Logs em JSON (pino) sem corpo de requisição, sem apelido e sem e-mail completo.
 

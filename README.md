@@ -4,7 +4,7 @@ Backend do **PSIEnquadre**, app que ajuda psicólogas com CNPJ no Simples Nacion
 
 Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continuar pagando 6% e não 15,5%?". Ele também lembra de emitir as notas dos pacientes e de cumprir os prazos fiscais. No MVP, o app calcula, avisa e registra; não emite nota nem transmite declaração.
 
-> **Status:** fases 1 (fundação) e 2 (motor fiscal) prontas; fase 3 (dados e conta) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
+> **Status:** fases 1 (fundação), 2 (motor fiscal) e 3 (dados e conta) prontas; fase 4 (cadastros) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
 
 ## O que o backend entrega
 
@@ -55,10 +55,12 @@ O código (identificadores, rotas, comentários, testes e mensagens de commit) �
 Requisitos: Node 22 (`.nvmrc`), pnpm 10 e Docker (ou um Postgres 16 local).
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # e preencha ENCRYPTION_KEYS (o comando para gerar está no arquivo)
 pnpm install
-pnpm db:up        # Postgres do docker-compose
-pnpm dev          # API em http://localhost:3000
+pnpm db:up             # Postgres do docker-compose
+pnpm db:migrate        # aplica as migrations
+pnpm build && pnpm db:seed   # grava as tabelas fiscais no banco
+pnpm dev               # API em http://localhost:3000; os e-mails (magic link) saem no terminal
 ```
 
 | Comando          | O que faz                                                                                |
@@ -68,8 +70,13 @@ pnpm dev          # API em http://localhost:3000
 | `pnpm typecheck` | Checagem de tipos sem gerar arquivos                                                     |
 | `pnpm format`    | Prettier                                                                                 |
 | `pnpm build`     | Gera o client do Prisma e compila para `dist/`                                           |
+| `pnpm db:deploy` | Aplica as migrations e o seed das tabelas fiscais (usado no deploy)                      |
 
 Rotas úteis: `GET /health` (não toca no banco), `GET /health/db`, documentação em `/v1/docs` e contrato em `/v1/openapi.json`.
+
+Login: `POST /v1/auth/magic-link`, `POST /v1/auth/magic-link/verify`, `POST /v1/auth/totp/verify`, `GET /v1/auth/me` e `POST /v1/auth/logout`. 2FA: `POST /v1/auth/totp/setup`, `POST /v1/auth/totp/enable` e `DELETE /v1/auth/totp`. Toda rota exige sessão, exceto as marcadas como públicas.
+
+O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
 
 ## Documentação
 

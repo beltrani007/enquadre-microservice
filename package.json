@@ -12,7 +12,7 @@
     "postinstall": "prisma generate",
     "build": "prisma generate && nest build",
     "start": "node dist/main.js",
-    "dev": "nest start --watch",
+    "dev": "nest start --watch --exec \"node --env-file-if-exists=.env\"",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
