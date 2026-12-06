@@ -98,3 +98,12 @@ export async function onboardedUser(t: TestApp, email: string, overrides: object
     .expect(201);
   return cookie;
 }
+
+export async function createPatient(t: TestApp, cookie: string, body: object) {
+  const res = await request(t.server)
+    .post('/v1/patients')
+    .set('Cookie', cookie)
+    .send(body)
+    .expect(201);
+  return res.body as { id: string };
+}
