@@ -20,7 +20,7 @@ Base: [PRD do MVP](https://claude.ai/artifact/E3yXFVgYsSKprtUbRsLD5U) e as telas
 | Agendamento | GitHub Actions agendado chama um endpoint protegido | Cron gratuito que funciona mesmo com a API dormindo |
 | Lembretes | Link de agenda (.ics/webcal) + e-mail no plano gratuito (Resend ou Brevo) | Push e WhatsApp ficam fora do MVP: WhatsApp tem custo e push não foi escolhido |
 | Frontend | Repositório separado | Este repo é só API; o front gera um client tipado a partir do OpenAPI |
-| Padrão fiscal do piloto | Folha sem CPP, meta de Fator R de 29% | O mais conservador; cada usuária pode mudar nos ajustes |
+| Padrão fiscal do piloto | Folha sem CPP, meta de Fator R de 28% | Sem CPP já é a escolha conservadora; meta igual ao limite legal, com 29% e 30% como opções nos ajustes |
 | Privacidade | Apelido do paciente cifrado na aplicação (AES-256-GCM) | Um vazamento do banco não expõe quem faz terapia |
 | Dinheiro | Centavos inteiros no banco e na API; decimal.js nos cálculos intermediários | Sem erro de ponto flutuante; arredondamentos explícitos |
 
@@ -70,7 +70,7 @@ O modelo segue as seis entidades da PRD e acrescenta cinco tabelas de conta, aud
 | Usuario | id, email, totp_secret_cifrado, totp_ativo, codigos_recuperacao_hash[], criado_em | email único. Novo, não está na PRD |
 | Sessao | id, usuario_id, token_hash, expira_em, ultimo_uso, user_agent | Token opaco; só o hash fica no banco. Novo |
 | MagicLinkToken | id, email, token_hash, expira_em (15 min), usado_em | Uso único. Novo |
-| Empresa | id, usuario_id, nome_fantasia, data_inicio_atividade, meta_fator_r (padrão 0,29), incluir_cpp (padrão false), dia_pro_labore (1 a 28, padrão 5), modo_emissao, dia_emissao, dependentes_ir, lembrete_email (bool), agenda_token_hash, agenda_token_cifrado | Uma por usuária. O token da agenda é cifrado para a tela poder mostrar e copiar o link |
+| Empresa | id, usuario_id, nome_fantasia, data_inicio_atividade, meta_fator_r (padrão 0,28), incluir_cpp (padrão false), dia_pro_labore (1 a 28, padrão 5), modo_emissao, dia_emissao, dependentes_ir, lembrete_email (bool), agenda_token_hash, agenda_token_cifrado | Uma por usuária. O token da agenda é cifrado para a tela poder mostrar e copiar o link |
 | Competencia | empresa_id, mes, faturamento, faturamento_origem (informado, pacientes), pro_labore_bruto, pro_labore_pago_em, outra_folha, das_real, fechada_em | Chave empresa_id + mes. `fechada_em` é novo, para a tela Fechar o mês |
 | Paciente | id, empresa_id, apelido_cifrado, valor_sessao, sessoes_mes_padrao, tipo_documento (nfse, nfse_recibo), status (ativo, pausado, arquivado) | Sem CPF, nome completo ou dado clínico |
 | AtendimentoMes | paciente_id, mes, sessoes, valor_sessao, nota_emitida_em, recibo_emitido_em | Chave paciente_id + mes. Criado na primeira abertura do mês, com valor copiado do cadastro |
@@ -191,15 +191,15 @@ O motor fiscal tem a cobertura mais rigorosa, porque um erro nele custa 9,5 pont
 | Privacidade | Vitest | Nenhum apelido aparece em e-mails, no .ics, nos logs ou em texto claro no banco |
 | Agenda | Snapshot | Feed .ics de dezembro de 2026 e fevereiro de 2027 (CT-10 e CT-11) |
 
-Os CT da PRD usam meta de 28%. Os testes passam a meta explicitamente, então o padrão de 29% do piloto não os afeta.
+Os CT da PRD usam meta de 28%, a mesma do piloto.
 
 ## Pontos de atenção e decisões pendentes
 
-O ponto mais urgente é a meta de 29%. No exemplo das telas, ela sobe o pró-labore de dezembro de R$ 3.140 para R$ 4.350, porque a margem de 12 meses inteiros é cobrada num só mês: 0,29 × 121.200 − 30.800 = 4.348, arredondado para R$ 4.350. Isso também fura a métrica da PRD de pagar no máximo 1,10 vez o mínimo. Os números das telas e os CT-01 a CT-11 foram conferidos à mão e batem com as fórmulas da PRD com meta de 28%.
+A meta do piloto é 28%; o que falta decidir é o domínio e a região dos dados. Os números das telas e os CT-01 a CT-11 foram conferidos à mão e batem com as fórmulas da PRD com meta de 28%.
 
 | Ponto | Proposta | Quem decide |
 | --- | --- | --- |
-| Meta de 29% concentra a margem num mês | Começar a meta de 29% só no primeiro mês do piloto, ou usar 28,5%, ou medir a métrica da PRD contra o mínimo de 28% | Você, antes da fase 5 |
+| Meta do Fator R | 28% no piloto. Subir para 29% no meio do ano cobra a margem dos 12 meses num só mês (no exemplo de dezembro, R$ 4.350 em vez de R$ 3.140); a API devolve esse impacto para a tela de ajustes avisar antes da troca | Decidido |
 | Domínio próprio, cerca de R$ 40 por ano no registro.br | Necessário: o provedor de e-mail exige domínio verificado e o cookie de sessão precisa de API e front no mesmo domínio. A PRD já pede reservar os domínios | Você, antes da fase 7 |
 | Região dos dados | O Render não tem região no Brasil. API e banco ficam juntos nos EUA (leste) para latência baixa, e os termos de uso declaram a transferência internacional (LGPD, art. 33). Mudar para São Paulo depois é só migrar o banco | Você |
 | Limites das faixas do IRRF | A PRD traz só o primeiro limite. Uso 2.826,65, 3.751,05 e 4.664,68, que fazem CT-07 a CT-09 baterem. Conferir com a tabela oficial de 2026 | Conferir com a contadora |
