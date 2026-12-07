@@ -7,9 +7,9 @@ import { CompanyModule } from './modules/company/company.module';
 import { ConfigModule, ENV } from './shared/infrastructure/config/config.module';
 import type { Env } from './shared/infrastructure/config/env';
 import { HealthController } from './health/health.controller';
-import { InvoicesModule } from './invoices/invoices.module';
+import { InvoicesModule } from './modules/invoices/invoices.module';
 import { MailModule } from './shared/infrastructure/mail/mail.module';
-import { MonthlyRecordsModule } from './monthly-records/monthly-records.module';
+import { BookkeepingModule } from './modules/bookkeeping/bookkeeping.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 
@@ -50,7 +50,7 @@ export function sanitizeLoggedUrl(url: string): string {
     CompanyModule,
     PatientsModule,
     InvoicesModule,
-    MonthlyRecordsModule,
+    BookkeepingModule,
     CalculationsModule,
   ],
   controllers: [HealthController],
