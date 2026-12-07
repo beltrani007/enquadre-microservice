@@ -159,6 +159,26 @@ describe('UpdateChecklistItem', () => {
     expect(unmarked).toMatchObject({ invoiceIssuedAt: null, receiptIssuedAt: i.clock.now() });
   });
 
+  it('keeps what another request wrote in the meantime', async () => {
+    const i = await invoices();
+    await i.view.execute(company, '2026-12');
+    const issuedAt = new Date('2026-12-05T09:00:00Z');
+    // The invoice is ticked in another tab between the read and the write of the sessions.
+    i.rows.beforeWrite = () => {
+      i.rows.beforeWrite = undefined;
+      const row = i.rows.rows.get(`${i.ana.id}:2026-12`)!;
+      i.rows.rows.set(`${i.ana.id}:2026-12`, { ...row, invoiceIssuedAt: issuedAt });
+    };
+
+    const item = await i.update.execute(company, '2026-12', i.ana.id, { sessions: 5 });
+
+    expect(item).toMatchObject({ sessions: 5, invoiceIssuedAt: issuedAt });
+    expect(i.rows.rows.get(`${i.ana.id}:2026-12`)).toMatchObject({
+      sessions: 5,
+      invoiceIssuedAt: issuedAt,
+    });
+  });
+
   it('refuses a receipt for a patient who only needs the NFS-e', async () => {
     const i = await invoices();
     await expect(
