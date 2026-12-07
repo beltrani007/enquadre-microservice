@@ -1,10 +1,8 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
-import { activityStartMonth, monthRange } from '../common/company-months';
+import { monthRange } from '../shared/domain/months';
 import type { Company } from '../generated/prisma/client';
-import {
-  MonthlyRecordsService,
-  type MonthlyRecordResponse,
-} from '../monthly-records/monthly-records.service';
+import { ResolveMonthlyRecords } from '../modules/bookkeeping/application/resolve-monthly-records.use-case';
+import type { ResolvedMonth } from '../modules/bookkeeping/domain/monthly-record';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import {
   TaxEngineError,
@@ -17,7 +15,7 @@ import {
 export interface MonthAssessment {
   company: Company;
   /** The month's record, with the revenue the calculations used. */
-  record: MonthlyRecordResponse;
+  record: ResolvedMonth;
   input: AssessmentInput;
   assessment: MonthlyAssessment;
 }
@@ -27,7 +25,7 @@ export interface MonthAssessment {
 export class AssessmentService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly records: MonthlyRecordsService,
+    private readonly records: ResolveMonthlyRecords,
   ) {}
 
   /** `proLaboreCents` replaces the reported pró-labore, e.g. for a payment being recorded. */
@@ -37,8 +35,11 @@ export class AssessmentService {
     proLaboreCents?: number,
   ): Promise<MonthAssessment> {
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
-    const start = activityStartMonth(company);
-    const resolved = await this.records.resolve(companyId, monthRange(start, month));
+    const start: YearMonth = company.activityStart.toISOString().slice(0, 7);
+    const resolved = await this.records.execute(
+      { id: companyId, activityStartMonth: start },
+      monthRange(start, month),
+    );
     const record = resolved.at(-1)!;
 
     const input: AssessmentInput = {

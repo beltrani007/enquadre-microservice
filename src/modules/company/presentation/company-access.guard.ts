@@ -28,9 +28,9 @@ export class CompanyAccessGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<CompanyRequest>();
     if (!request.auth) throw new Error('CompanyAccessGuard needs the SessionGuard to run first');
-    const id = await this.findCompany.execute(request.auth.userId);
-    if (!id) throw new ForbiddenException({ statusCode: 403, code: 'company_required' });
-    request.company = { id };
+    const company = await this.findCompany.execute(request.auth.userId);
+    if (!company) throw new ForbiddenException({ statusCode: 403, code: 'company_required' });
+    request.company = company;
     return true;
   }
 }

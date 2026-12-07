@@ -34,12 +34,9 @@ export class PrismaCompanyRepository implements CompanyRepository {
     return row ? toCompany(row) : null;
   }
 
-  async findIdByUserId(userId: string): Promise<string | null> {
-    const row = await this.host.client.company.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    return row?.id ?? null;
+  async findByUserId(userId: string): Promise<Company | null> {
+    const row = await this.host.client.company.findUnique({ where: { userId } });
+    return row ? toCompany(row) : null;
   }
 
   async create(company: NewCompany): Promise<Company> {
