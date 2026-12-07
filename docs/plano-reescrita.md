@@ -98,7 +98,7 @@ Cada etapa é um PR, empilhado como as fases. A fase 6 (prazos e lembretes) come
 
 ## Situação
 
-A reescrita está completa em cinco PRs empilhados: R0 (#19), R1 (#20), R2 (#21), R3 (#22) e R4. Onde cada achado foi tratado:
+A reescrita está completa em cinco PRs empilhados: R0 (#19), R1 (#20), R2 (#21), R3 (#22) e R4 (#25). Onde cada achado foi tratado:
 
 | #   | Tratado em | Como                                                                                                                                   |
 | --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
