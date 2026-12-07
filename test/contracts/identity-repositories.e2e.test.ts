@@ -127,6 +127,13 @@ describe.each(implementations)('identity repositories contract: %s', (_, make) =
     });
   });
 
+  it('records the accepted terms', async () => {
+    const { users } = make();
+    const user = await users.findOrCreate(uniqueEmail());
+
+    await expect(users.acceptTerms(user.id, '2026-12', now)).resolves.toBeUndefined();
+  });
+
   it('stores sessions by token hash, renews them, counts MFA failures and deletes them', async () => {
     const { users, sessions } = make();
     const email = uniqueEmail();
