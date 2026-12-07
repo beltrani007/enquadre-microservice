@@ -19,6 +19,7 @@ export class InMemoryUserRepository implements UserRepository {
   readonly users = new Map<string, User>();
   /** Users that already went through the onboarding. */
   readonly withCompany = new Set<string>();
+  readonly terms = new Map<string, { version: string; acceptedAt: Date }>();
 
   findById(id: string): Promise<User | null> {
     const user = this.users.get(id);
@@ -81,6 +82,12 @@ export class InMemoryUserRepository implements UserRepository {
     if (!user.recoveryCodeHashes.includes(hash)) return Promise.resolve(false);
     user.recoveryCodeHashes = user.recoveryCodeHashes.filter((h) => h !== hash);
     return Promise.resolve(true);
+  }
+
+  acceptTerms(id: string, version: string, acceptedAt: Date): Promise<void> {
+    this.get(id);
+    this.terms.set(id, { version, acceptedAt });
+    return Promise.resolve();
   }
 
   disableTotp(id: string): Promise<void> {
