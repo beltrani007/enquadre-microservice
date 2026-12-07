@@ -48,7 +48,10 @@ describe('GetProLabore', () => {
 
   it('accepts months up to next month', async () => {
     const s = await decemberScreen();
-    await expect(s.getProLabore.execute(s.company, '2027-01')).resolves.toBeDefined();
+    // Next month is in range; the engine has no 2027 tables yet.
+    await expect(s.getProLabore.execute(s.company, '2027-01')).rejects.toEqual(
+      new DomainError('unprocessable', 'tax_table_not_found'),
+    );
     await expect(s.getProLabore.execute(s.company, '2027-02')).rejects.toEqual(
       outOfRange('2027-01'),
     );

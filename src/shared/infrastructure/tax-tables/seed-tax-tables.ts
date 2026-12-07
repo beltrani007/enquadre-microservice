@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { PrismaClient } from '../generated/prisma/client';
+import type { PrismaClient } from '../../../generated/prisma/client';
 import {
   PAYROLL_TABLES,
   SIMPLES_TABLES,
   type PayrollTable,
   type SimplesTable,
-} from '../tax-engine';
+} from '../../../tax-engine';
 
 export interface TaxTableSet {
   simples?: readonly SimplesTable[];
