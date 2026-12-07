@@ -2,16 +2,16 @@ import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { AuthModule } from './auth/auth.module';
 import { CalculationsModule } from './calculations/calculations.module';
-import { CommonModule } from './common/common.module';
+import { SharedModule } from './shared/shared.module';
 import { CompanyModule } from './company/company.module';
-import { ConfigModule, ENV } from './config/config.module';
-import type { Env } from './config/env';
+import { ConfigModule, ENV } from './shared/infrastructure/config/config.module';
+import type { Env } from './shared/infrastructure/config/env';
 import { HealthController } from './health/health.controller';
 import { InvoicesModule } from './invoices/invoices.module';
-import { MailModule } from './mail/mail.module';
+import { MailModule } from './shared/infrastructure/mail/mail.module';
 import { MonthlyRecordsModule } from './monthly-records/monthly-records.module';
 import { PatientsModule } from './patients/patients.module';
-import { PrismaModule } from './prisma/prisma.module';
+import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 
 /** Strips the query string and the secret token from calendar feed URLs before logging. */
 export function sanitizeLoggedUrl(url: string): string {
@@ -44,7 +44,7 @@ export function sanitizeLoggedUrl(url: string): string {
       }),
     }),
     PrismaModule,
-    CommonModule,
+    SharedModule,
     MailModule,
     AuthModule,
     CompanyModule,

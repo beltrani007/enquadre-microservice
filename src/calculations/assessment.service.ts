@@ -5,7 +5,7 @@ import {
   MonthlyRecordsService,
   type MonthlyRecordResponse,
 } from '../monthly-records/monthly-records.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import {
   TaxEngineError,
   assessMonth,

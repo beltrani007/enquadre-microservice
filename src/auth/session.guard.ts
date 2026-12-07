@@ -7,8 +7,8 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
-import { ENV } from '../config/config.module';
-import type { Env } from '../config/env';
+import { ENV } from '../shared/infrastructure/config/config.module';
+import type { Env } from '../shared/infrastructure/config/env';
 import { ALLOW_MFA_PENDING, IS_PUBLIC } from './auth.decorators';
 import type { AuthenticatedRequest } from './auth.types';
 import { readSessionToken, sessionCookie } from './session-cookie';

@@ -2,9 +2,9 @@ import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ApiSession } from '../auth/auth.decorators';
-import { MonthParamPipe } from '../common/month-param.pipe';
-import { centsSchema, monthSchema } from '../common/schemas';
-import { ApiZodBody, ZodValidationPipe } from '../common/zod';
+import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
+import { centsSchema, monthSchema } from '../shared/presentation/schemas';
+import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
 import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
 import { MonthlyRecordsService } from './monthly-records.service';
 

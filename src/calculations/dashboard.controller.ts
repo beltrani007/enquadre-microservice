@@ -1,7 +1,7 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiSession } from '../auth/auth.decorators';
-import { MonthParamPipe } from '../common/month-param.pipe';
+import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
 import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
 import { DashboardService } from './dashboard.service';
 

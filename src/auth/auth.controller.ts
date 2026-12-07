@@ -2,9 +2,9 @@ import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Res } from '@ne
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { ApiZodBody, ZodValidationPipe } from '../common/zod';
-import { ENV } from '../config/config.module';
-import type { Env } from '../config/env';
+import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
+import { ENV } from '../shared/infrastructure/config/config.module';
+import type { Env } from '../shared/infrastructure/config/env';
 import { AllowMfaPending, ApiSession, CurrentAuth, Public } from './auth.decorators';
 import { AuthService } from './auth.service';
 import type { AuthContext } from './auth.types';

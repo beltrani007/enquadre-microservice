@@ -6,10 +6,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { CLOCK, type Clock } from '../common/clock';
-import { EncryptionService } from '../common/crypto/encryption.service';
-import { hashToken } from '../common/crypto/tokens';
-import { PrismaService } from '../prisma/prisma.service';
+import { CLOCK, type Clock } from '../shared/application/clock';
+import { EncryptionService } from '../shared/infrastructure/crypto/encryption.service';
+import { hashToken } from '../shared/infrastructure/crypto/tokens';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import type { AuthContext } from './auth.types';
 import { SessionsService } from './sessions.service';
 import { base32Encode, buildOtpauthUrl, generateTotpSecret, matchTotpStep } from './totp';

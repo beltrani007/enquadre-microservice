@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
-import { PrismaClient } from '../generated/prisma/client';
+import { PrismaClient } from '../../../generated/prisma/client';
 
 /**
  * One Prisma client per process. The connection opens on the first query, so

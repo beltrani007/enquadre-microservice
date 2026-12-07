@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { loadEnv } from '../../src/config/env';
-import { PrismaService } from '../../src/prisma/prisma.service';
+import { loadEnv } from '../../src/shared/infrastructure/config/env';
+import { PrismaService } from '../../src/shared/infrastructure/prisma/prisma.service';
 
 /** Prisma client for tests that talk to the database without the Nest app. */
 export function createTestPrisma(): PrismaService {

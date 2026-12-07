@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
+import { CLOCK, type Clock } from '../shared/application/clock';
 import { CompanyMonthsService } from '../company/company-months.service';
 import { InvoicesService } from '../invoices/invoices.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import type { FactorR, Warning, YearMonth } from '../tax-engine';
 import { AssessmentService } from './assessment.service';
 

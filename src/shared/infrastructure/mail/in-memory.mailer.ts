@@ -1,4 +1,4 @@
-import type { Mailer, MailMessage } from './mailer';
+import type { Mailer, MailMessage } from '../../application/mailer';
 
 /** Test mailer: keeps the messages so tests can read them. */
 export class InMemoryMailer implements Mailer {

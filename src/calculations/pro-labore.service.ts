@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
+import { CLOCK, type Clock } from '../shared/application/clock';
 import { CompanyMonthsService } from '../company/company-months.service';
 import { DeadlinesService } from '../deadlines/deadlines.service';
 import type { Prisma } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import {
   TAX_ENGINE_VERSION,
   type FactorR,

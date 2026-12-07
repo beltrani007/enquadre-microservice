@@ -1,4 +1,4 @@
-import type { Mailer, MailMessage } from './mailer';
+import type { Mailer, MailMessage } from '../../application/mailer';
 
 /** Development mailer: prints the message, magic links included, to stdout. */
 export class ConsoleMailer implements Mailer {
