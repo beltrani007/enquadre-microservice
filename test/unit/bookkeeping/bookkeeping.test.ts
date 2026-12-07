@@ -125,9 +125,7 @@ describe('ResolveMonthlyRecords', () => {
   it('keeps the revenue frozen in a closed month', async () => {
     const b = await withPatients();
     const closedAt = new Date('2026-12-05T10:00:00Z');
-    await b.records.save(
-      record('2026-12', { revenueCents: 99_000, revenueSource: 'patients', closedAt }),
-    );
+    b.records.put(record('2026-12', { revenueCents: 99_000, revenueSource: 'patients', closedAt }));
 
     const [december] = await b.resolve.execute(company, ['2026-12']);
 
@@ -169,7 +167,7 @@ describe('UpdateMonthlyRecord', () => {
 
   it('corrects a past month and keeps what was not sent', async () => {
     const b = bookkeeping();
-    await b.records.save(record('2026-03', { revenueCents: 1_000_000, proLaboreCents: 280_000 }));
+    b.records.put(record('2026-03', { revenueCents: 1_000_000, proLaboreCents: 280_000 }));
 
     const march = await b.update.execute(company, '2026-03', { actualDasCents: 63_000 });
 
@@ -178,6 +176,34 @@ describe('UpdateMonthlyRecord', () => {
       proLaboreCents: 280_000,
       actualDasCents: 63_000,
     });
+  });
+
+  it('keeps what another request wrote in the meantime', async () => {
+    const b = bookkeeping();
+    const paidAt = new Date('2026-12-06T12:00:00Z');
+    b.records.put(record('2026-11', { revenueCents: 1_000_000, proLaboreCents: 280_000 }));
+    // The pró-labore is paid between the read and the write of the correction.
+    b.records.beforeWrite = () => {
+      b.records.beforeWrite = undefined;
+      b.records.put(
+        record('2026-11', {
+          revenueCents: 1_000_000,
+          proLaboreCents: 280_000,
+          proLaborePaidAt: paidAt,
+        }),
+      );
+    };
+
+    await b.update.execute(company, '2026-11', { actualDasCents: 63_000 });
+
+    expect(await b.records.find(company.id, '2026-11')).toEqual(
+      record('2026-11', {
+        revenueCents: 1_000_000,
+        proLaboreCents: 280_000,
+        actualDasCents: 63_000,
+        proLaborePaidAt: paidAt,
+      }),
+    );
   });
 
   it.each(['2027-01', '2025-02'])('rejects %s, outside the activity', async (month) => {
@@ -190,7 +216,7 @@ describe('UpdateMonthlyRecord', () => {
 
   it('refuses to change a closed month', async () => {
     const b = bookkeeping();
-    await b.records.save(record('2026-11', { closedAt: new Date('2026-12-01T00:00:00Z') }));
+    b.records.put(record('2026-11', { closedAt: new Date('2026-12-01T00:00:00Z') }));
     await expect(b.update.execute(company, '2026-11', { revenueCents: 1 })).rejects.toEqual(
       new DomainError('conflict', 'month_closed'),
     );
@@ -200,8 +226,8 @@ describe('UpdateMonthlyRecord', () => {
 describe('AssertMonthOpen', () => {
   it('passes for months without a record or not closed, and fails for closed ones', async () => {
     const b = bookkeeping();
-    await b.records.save(record('2026-10'));
-    await b.records.save(record('2026-11', { closedAt: new Date('2026-12-01T00:00:00Z') }));
+    b.records.put(record('2026-10'));
+    b.records.put(record('2026-11', { closedAt: new Date('2026-12-01T00:00:00Z') }));
 
     await expect(b.assertOpen.execute(company.id, '2026-09')).resolves.toBeUndefined();
     await expect(b.assertOpen.execute(company.id, '2026-10')).resolves.toBeUndefined();

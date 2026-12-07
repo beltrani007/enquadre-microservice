@@ -66,7 +66,7 @@ const implementations: [string, () => Repositories][] = [
         records,
         lock: new PrismaMonthLock(host),
         close: async (companyId, month) => {
-          await records.save({ ...empty(companyId, month), closedAt: new Date() });
+          await records.upsert(companyId, month, { closedAt: new Date() });
         },
       };
     },
@@ -133,9 +133,22 @@ describe.each(implementations)('invoices and bookkeeping repositories contract: 
     expect(await patientMonths.find(otherId, ana.id, '2026-12')).toBeNull();
     expect(await patientMonths.find(companyId, ana.id, '2026-10')).toBeNull();
 
-    const issued = { ...row, sessions: 5, invoiceIssuedAt: new Date('2026-12-06T12:00:00Z') };
-    await patientMonths.save(issued);
-    expect(await patientMonths.find(companyId, ana.id, '2026-12')).toEqual(issued);
+    const issuedAt = new Date('2026-12-06T12:00:00Z');
+    expect(await patientMonths.update(ana.id, '2026-12', { sessions: 5 })).toEqual({
+      ...row,
+      sessions: 5,
+    });
+    // Only the given fields change.
+    expect(await patientMonths.update(ana.id, '2026-12', { invoiceIssuedAt: issuedAt })).toEqual({
+      ...row,
+      sessions: 5,
+      invoiceIssuedAt: issuedAt,
+    });
+    expect(await patientMonths.find(companyId, ana.id, '2026-12')).toEqual({
+      ...row,
+      sessions: 5,
+      invoiceIssuedAt: issuedAt,
+    });
   });
 
   it('stores monthly records and tells closed months apart', async () => {
@@ -153,18 +166,28 @@ describe.each(implementations)('invoices and bookkeeping repositories contract: 
     expect(await records.find(otherId, '2026-11')).toBeNull();
     expect(await records.findMany(companyId, ['2026-10', '2026-11', '2026-12'])).toHaveLength(2);
 
-    const changed: MonthlyRecord = {
+    const paidAt = new Date('2026-11-05T12:00:00Z');
+    await records.upsert(companyId, '2026-11', { proLaborePaidAt: paidAt });
+    await records.upsert(companyId, '2026-11', {
+      revenueSource: 'patients',
+      revenueCents: 130_000,
+      otherPayrollCents: 5_000,
+      actualDasCents: 63_000,
+    });
+    // Only the given fields change; a missing month starts empty.
+    await records.upsert(companyId, '2026-12', { proLaboreCents: 314_000 });
+    expect(await records.find(companyId, '2026-11')).toEqual({
       ...november,
       revenueSource: 'patients',
       revenueCents: 130_000,
       otherPayrollCents: 5_000,
       actualDasCents: 63_000,
-      proLaborePaidAt: new Date('2026-11-05T12:00:00Z'),
-    };
-    await records.save(changed);
-    await records.save(empty(companyId, '2026-12'));
-    expect(await records.find(companyId, '2026-11')).toEqual(changed);
-    expect(await records.find(companyId, '2026-12')).toEqual(empty(companyId, '2026-12'));
+      proLaborePaidAt: paidAt,
+    });
+    expect(await records.find(companyId, '2026-12')).toEqual({
+      ...empty(companyId, '2026-12'),
+      proLaboreCents: 314_000,
+    });
 
     expect(await lock.isClosed(companyId, '2026-11')).toBe(false);
     await close(companyId, '2026-11');

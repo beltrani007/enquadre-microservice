@@ -1,5 +1,8 @@
 import type { MonthLock } from '../../src/modules/invoices/application/ports/month-lock';
-import type { PatientMonthRepository } from '../../src/modules/invoices/application/ports/patient-month.repository';
+import type {
+  PatientMonthChanges,
+  PatientMonthRepository,
+} from '../../src/modules/invoices/application/ports/patient-month.repository';
 import type { PatientMonth } from '../../src/modules/invoices/domain/patient-month';
 import type { YearMonth } from '../../src/tax-engine';
 import type { InMemoryPatientRepository } from './patients';
@@ -7,6 +10,8 @@ import type { InMemoryPatientRepository } from './patients';
 /** Patient months scoped by company through the patients they belong to, as in Postgres. */
 export class InMemoryPatientMonthRepository implements PatientMonthRepository {
   readonly rows = new Map<string, PatientMonth>();
+  /** Runs before each update, to play a concurrent request between a read and a write. */
+  beforeWrite?: () => void;
 
   constructor(private readonly patients: InMemoryPatientRepository) {}
 
@@ -31,11 +36,14 @@ export class InMemoryPatientMonthRepository implements PatientMonthRepository {
     return Promise.resolve();
   }
 
-  save(row: PatientMonth): Promise<void> {
-    const k = key(row.patientId, row.month);
-    if (!this.rows.has(k)) throw new Error(`No patient month ${k}`);
-    this.rows.set(k, structuredClone(row));
-    return Promise.resolve();
+  update(patientId: string, month: YearMonth, changes: PatientMonthChanges): Promise<PatientMonth> {
+    this.beforeWrite?.();
+    const k = key(patientId, month);
+    const row = this.rows.get(k);
+    if (!row) throw new Error(`No patient month ${k}`);
+    const updated = { ...row, ...structuredClone(changes) };
+    this.rows.set(k, updated);
+    return Promise.resolve(structuredClone(updated));
   }
 
   private ownedBy(companyId: string, patientId: string): boolean {

@@ -1,9 +1,22 @@
-import type { MonthlyRecordRepository } from '../../src/modules/bookkeeping/application/ports/monthly-record.repository';
-import type { MonthlyRecord } from '../../src/modules/bookkeeping/domain/monthly-record';
+import type {
+  MonthlyRecordChanges,
+  MonthlyRecordRepository,
+} from '../../src/modules/bookkeeping/application/ports/monthly-record.repository';
+import {
+  emptyRecord,
+  type MonthlyRecord,
+} from '../../src/modules/bookkeeping/domain/monthly-record';
 import type { YearMonth } from '../../src/tax-engine';
 
 export class InMemoryMonthlyRecordRepository implements MonthlyRecordRepository {
   readonly records = new Map<string, MonthlyRecord>();
+  /** Runs before each write, to play a concurrent request between a read and a write. */
+  beforeWrite?: () => void;
+
+  /** Test setup: stores the record as it is. */
+  put(record: MonthlyRecord): void {
+    this.records.set(key(record.companyId, record.month), structuredClone(record));
+  }
 
   find(companyId: string, month: YearMonth): Promise<MonthlyRecord | null> {
     const record = this.records.get(key(companyId, month));
@@ -18,8 +31,10 @@ export class InMemoryMonthlyRecordRepository implements MonthlyRecordRepository 
     );
   }
 
-  save(record: MonthlyRecord): Promise<void> {
-    this.records.set(key(record.companyId, record.month), structuredClone(record));
+  upsert(companyId: string, month: YearMonth, changes: MonthlyRecordChanges): Promise<void> {
+    this.beforeWrite?.();
+    const current = this.records.get(key(companyId, month)) ?? emptyRecord(companyId, month);
+    this.put({ ...current, ...structuredClone(changes) });
     return Promise.resolve();
   }
 
