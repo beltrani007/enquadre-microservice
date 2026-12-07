@@ -107,3 +107,44 @@ export async function createPatient(t: TestApp, cookie: string, body: object) {
     .expect(201);
   return res.body as { id: string };
 }
+
+/** Months before December 2026 behind the screens of the canvas, in R$: [revenue, pró-labore]. */
+export const DECEMBER_SCREEN_HISTORY: readonly (readonly [string, number, number])[] = [
+  ['2025-12', 10_000, 2_800],
+  ['2026-01', 9_200, 2_700],
+  ['2026-02', 9_800, 2_600],
+  ['2026-03', 10_400, 2_800],
+  ['2026-04', 10_000, 2_800],
+  ['2026-05', 9_600, 2_700],
+  ['2026-06', 10_200, 2_800],
+  ['2026-07', 10_000, 2_800],
+  ['2026-08', 9_400, 2_700],
+  ['2026-09', 10_600, 3_000],
+  ['2026-10', 10_200, 2_900],
+  ['2026-11', 10_600, 3_000],
+];
+
+/**
+ * The user of the screens: the history above and two patients whose sessions
+ * forecast R$ 11,200 for December 2026 (16 × R$ 400 + 12 × R$ 400).
+ */
+export async function decemberScreenUser(t: TestApp, email: string) {
+  const cookie = await onboardedUser(t, email, {
+    history: DECEMBER_SCREEN_HISTORY.map(([month, revenue, proLabore]) => ({
+      month,
+      revenueCents: revenue * 100,
+      proLaboreCents: proLabore * 100,
+    })),
+  });
+  await createPatient(t, cookie, {
+    nickname: 'Ana',
+    sessionFeeCents: 40_000,
+    defaultSessionsPerMonth: 16,
+  });
+  await createPatient(t, cookie, {
+    nickname: 'Bia',
+    sessionFeeCents: 40_000,
+    defaultSessionsPerMonth: 12,
+  });
+  return cookie;
+}
