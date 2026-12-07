@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { Company } from '../generated/prisma/client';
-import { activityStartMonth } from '../common/company-months';
+import { activityStartMonth, monthRange } from '../common/company-months';
+import { currentMonth } from '../common/time';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  addDays,
   compareYearMonths,
   deadlineStatus,
   generateDeadlines,
@@ -21,10 +24,18 @@ export interface DeadlineItem {
   daysUntil: number;
 }
 
-type DeadlineCompany = Pick<
+export type DeadlineCompany = Pick<
   Company,
-  'id' | 'activityStart' | 'proLaboreDay' | 'invoiceMode' | 'invoiceDay'
+  'id' | 'activityStart' | 'createdAt' | 'proLaboreDay' | 'invoiceMode' | 'invoiceDay'
 >;
+
+function settingsOf(company: DeadlineCompany) {
+  return {
+    proLaboreDay: company.proLaboreDay,
+    invoiceMode: company.invoiceMode,
+    invoiceDay: company.invoiceDay,
+  };
+}
 
 /** A deadline applies only to periods in which the company was active. */
 function applies(deadline: Deadline, start: YearMonth): boolean {
@@ -48,11 +59,7 @@ export class DeadlinesService {
     today: IsoDate,
   ): Promise<DeadlineItem[]> {
     const start = activityStartMonth(company);
-    const settings = {
-      proLaboreDay: company.proLaboreDay,
-      invoiceMode: company.invoiceMode,
-      invoiceDay: company.invoiceDay,
-    };
+    const settings = settingsOf(company);
     const deadlines = months
       .flatMap((month) => generateDeadlines(month, settings))
       .filter((d) => applies(d, start));
@@ -74,5 +81,44 @@ export class DeadlinesService {
         ...deadlineStatus(d.dueDate, today, doneAt.get(`${d.type}:${d.reference}`)),
       }))
       .sort(byDueDate);
+  }
+
+  /**
+   * Deadlines from the month of the onboarding (the app did not track earlier
+   * ones) until `days` after today.
+   */
+  tracked(company: DeadlineCompany, today: IsoDate, days: number): Promise<DeadlineItem[]> {
+    const from = currentMonth(company.createdAt);
+    const to = addDays(today, days).slice(0, 7);
+    return this.dueIn(company, monthRange(from, to), today);
+  }
+
+  /** Due date of a monthly obligation of `month`. */
+  dueDate(company: DeadlineCompany, type: DeadlineType, month: YearMonth): IsoDate {
+    const deadline = generateDeadlines(month, settingsOf(company)).find(
+      (d) => d.type === type && d.reference === month,
+    );
+    if (!deadline) throw new Error(`No ${type} deadline refers to ${month}`);
+    return deadline.dueDate;
+  }
+
+  /** Marks an obligation as done; returned unawaited so callers can put it in a transaction. */
+  markDone(
+    companyId: string,
+    deadline: { type: DeadlineType; reference: string; dueDate: IsoDate },
+    doneAt: Date,
+  ): Prisma.PrismaPromise<unknown> {
+    const { type, reference } = deadline;
+    return this.prisma.obligationStatus.upsert({
+      where: { companyId_type_reference: { companyId, type, reference } },
+      create: {
+        companyId,
+        type,
+        reference,
+        dueDate: new Date(`${deadline.dueDate}T00:00:00Z`),
+        doneAt,
+      },
+      update: { doneAt },
+    });
   }
 }

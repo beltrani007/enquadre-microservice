@@ -1,13 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
-import { activityStartMonth, assertMonthInRange, monthRange } from '../common/company-months';
-import { currentMonth, today } from '../common/time';
+import { monthRange } from '../common/company-months';
+import { today } from '../common/time';
+import { CompanyMonthsService } from '../company/company-months.service';
 import { DeadlinesService, type DeadlineItem } from '../deadlines/deadlines.service';
 import { MonthlyRecordsService } from '../monthly-records/monthly-records.service';
-import { PrismaService } from '../prisma/prisma.service';
 import {
   addDays,
-  addMonths,
   type DasEstimate,
   type FactorR,
   type MinimumProLabore,
@@ -44,7 +43,7 @@ export interface Dashboard {
 @Injectable()
 export class DashboardService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly months: CompanyMonthsService,
     private readonly assessments: AssessmentService,
     private readonly records: MonthlyRecordsService,
     private readonly deadlines: DeadlinesService,
@@ -52,19 +51,15 @@ export class DashboardService {
   ) {}
 
   async get(companyId: string, month: YearMonth): Promise<Dashboard> {
-    const now = this.clock.now();
-    const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
-    assertMonthInRange(month, activityStartMonth(company), addMonths(currentMonth(now), 1));
-
+    // From the activity start to next month, to plan ahead.
+    const company = await this.months.assertInRange(companyId, month, 1);
     const { record, assessment } = await this.assessments.assess(companyId, month);
-    const day = today(now);
+    const day = today(this.clock.now());
+    const year = month.slice(0, 4);
     const [ofMonth, tracked, series] = await Promise.all([
       this.deadlines.dueIn(company, [month], day),
-      this.trackedDeadlines(company, day),
-      this.records.resolve(
-        companyId,
-        monthRange(`${month.slice(0, 4)}-01`, `${month.slice(0, 4)}-12`),
-      ),
+      this.deadlines.tracked(company, day, UPCOMING_DAYS),
+      this.records.resolve(companyId, monthRange(`${year}-01`, `${year}-12`)),
     ]);
     const horizon = addDays(day, UPCOMING_DAYS);
 
@@ -97,15 +92,5 @@ export class DashboardService {
       tables: assessment.tables,
       trail: assessment.trail,
     };
-  }
-
-  /** Deadlines from the month of the onboarding (the app did not track earlier ones) to the horizon. */
-  private trackedDeadlines(
-    company: Parameters<DeadlinesService['dueIn']>[0] & { createdAt: Date },
-    day: string,
-  ): Promise<DeadlineItem[]> {
-    const from = currentMonth(company.createdAt);
-    const to = addDays(day, UPCOMING_DAYS).slice(0, 7);
-    return this.deadlines.dueIn(company, monthRange(from, to), day);
   }
 }

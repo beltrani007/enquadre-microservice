@@ -1,13 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
-import { activityStartMonth, assertMonthInRange, assertMonthOpen } from '../common/company-months';
-import { currentMonth } from '../common/time';
+import { CompanyMonthsService } from '../company/company-months.service';
+import { DeadlinesService } from '../deadlines/deadlines.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TAX_ENGINE_VERSION,
-  addMonths,
-  generateDeadlines,
   type FactorR,
   type IsoDate,
   type MinimumProLabore,
@@ -33,16 +31,7 @@ export interface ProLaboreView {
   trail: TrailStep[];
 }
 
-function proLaboreDueDate(company: MonthAssessment['company'], month: YearMonth): IsoDate {
-  const deadline = generateDeadlines(month, {
-    proLaboreDay: company.proLaboreDay,
-    invoiceMode: company.invoiceMode,
-    invoiceDay: company.invoiceDay,
-  }).find((d) => d.type === 'pro_labore');
-  return deadline!.dueDate;
-}
-
-function toView({ company, record, assessment }: MonthAssessment): ProLaboreView {
+function toView({ record, assessment }: MonthAssessment, dueDate: IsoDate): ProLaboreView {
   // The cost steps are already part of the assessment trail.
   const cost: Omit<ProLaboreCost, 'trail'> & { trail?: unknown } = { ...assessment.proLaboreCost };
   delete cost.trail;
@@ -51,7 +40,7 @@ function toView({ company, record, assessment }: MonthAssessment): ProLaboreView
     amountCents: assessment.evaluatedProLabore.amountCents,
     source: assessment.evaluatedProLabore.source,
     paidAt: record.proLaborePaidAt,
-    dueDate: proLaboreDueDate(company, assessment.month),
+    dueDate,
     minimumProLabore: assessment.minimumProLabore,
     cost,
     projectedFactorR: assessment.projectedFactorR,
@@ -65,13 +54,17 @@ function toView({ company, record, assessment }: MonthAssessment): ProLaboreView
 export class ProLaboreService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly months: CompanyMonthsService,
+    private readonly deadlines: DeadlinesService,
     private readonly assessments: AssessmentService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async get(companyId: string, month: YearMonth): Promise<ProLaboreView> {
-    await this.assertMonth(companyId, month, 1);
-    return toView(await this.assessments.assess(companyId, month));
+    // From the activity start to next month, to plan ahead.
+    const company = await this.months.assertInRange(companyId, month, 1);
+    const assessed = await this.assessments.assess(companyId, month);
+    return toView(assessed, this.deadlines.dueDate(company, 'pro_labore', month));
   }
 
   /**
@@ -79,14 +72,15 @@ export class ProLaboreService {
    * marks its deadline as done and audits the calculation, in one transaction.
    */
   async pay(companyId: string, month: YearMonth, amountCents?: number): Promise<ProLaboreView> {
-    await this.assertMonth(companyId, month, 0);
-    await assertMonthOpen(this.prisma, companyId, month);
+    // Only a month that has started can be paid.
+    const company = await this.months.assertInRange(companyId, month, 0);
+    await this.months.assertOpen(companyId, month);
     const amount =
       amountCents ??
       (await this.assessments.assess(companyId, month)).assessment.minimumProLabore.amountCents;
-    const { company, input, assessment } = await this.assessments.assess(companyId, month, amount);
+    const { input, assessment } = await this.assessments.assess(companyId, month, amount);
     const now = this.clock.now();
-    const dueDate = proLaboreDueDate(company, month);
+    const dueDate = this.deadlines.dueDate(company, 'pro_labore', month);
 
     await this.prisma.$transaction([
       this.prisma.monthlyRecord.upsert({
@@ -94,17 +88,7 @@ export class ProLaboreService {
         create: { companyId, month, proLaboreCents: amount, proLaborePaidAt: now },
         update: { proLaboreCents: amount, proLaborePaidAt: now },
       }),
-      this.prisma.obligationStatus.upsert({
-        where: { companyId_type_reference: { companyId, type: 'pro_labore', reference: month } },
-        create: {
-          companyId,
-          type: 'pro_labore',
-          reference: month,
-          dueDate: new Date(`${dueDate}T00:00:00Z`),
-          doneAt: now,
-        },
-        update: { doneAt: now },
-      }),
+      this.deadlines.markDone(companyId, { type: 'pro_labore', reference: month, dueDate }, now),
       this.prisma.auditedCalculation.create({
         data: {
           companyId,
@@ -117,12 +101,5 @@ export class ProLaboreService {
       }),
     ]);
     return this.get(companyId, month);
-  }
-
-  /** From the activity start to `ahead` months after the current one. */
-  private async assertMonth(companyId: string, month: YearMonth, ahead: number): Promise<void> {
-    const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
-    const last = addMonths(currentMonth(this.clock.now()), ahead);
-    assertMonthInRange(month, activityStartMonth(company), last);
   }
 }

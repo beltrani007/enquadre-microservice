@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
-import { activityStartMonth, assertMonthInRange, assertMonthOpen } from '../common/company-months';
-import { currentMonth } from '../common/time';
+import { CompanyMonthsService } from '../company/company-months.service';
 import { InvoicesService } from '../invoices/invoices.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { FactorR, Warning, YearMonth } from '../tax-engine';
@@ -26,13 +25,15 @@ export interface Closing {
 export class ClosingService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly months: CompanyMonthsService,
     private readonly assessments: AssessmentService,
     private readonly invoices: InvoicesService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async get(companyId: string, month: YearMonth): Promise<Closing> {
-    await this.assertMonth(companyId, month);
+    // Only months that have started can be closed.
+    await this.months.assertInRange(companyId, month, 0);
     const [{ record, assessment }, invoices] = await Promise.all([
       this.assessments.assess(companyId, month),
       this.invoices.checklist(companyId, month),
@@ -56,8 +57,8 @@ export class ClosingService {
    * forecast from the patients is frozen, so later edits cannot change it.
    */
   async close(companyId: string, month: YearMonth): Promise<Closing> {
-    await this.assertMonth(companyId, month);
-    await assertMonthOpen(this.prisma, companyId, month);
+    await this.months.assertInRange(companyId, month, 0);
+    await this.months.assertOpen(companyId, month);
     const { record } = await this.assessments.assess(companyId, month);
     const frozen =
       record.revenueSource === 'patients'
@@ -70,11 +71,5 @@ export class ClosingService {
       update: { ...frozen, closedAt },
     });
     return this.get(companyId, month);
-  }
-
-  /** Only months that have started can be closed. */
-  private async assertMonth(companyId: string, month: YearMonth): Promise<void> {
-    const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
-    assertMonthInRange(month, activityStartMonth(company), currentMonth(this.clock.now()));
   }
 }

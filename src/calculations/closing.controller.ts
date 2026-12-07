@@ -1,0 +1,25 @@
+import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSession } from '../auth/auth.decorators';
+import { MonthParamPipe } from '../common/month-param.pipe';
+import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
+import { ClosingService } from './closing.service';
+
+@ApiTags('closing')
+@ApiSession()
+@RequireCompany()
+@Controller('closing')
+export class ClosingController {
+  constructor(private readonly closing: ClosingService) {}
+
+  @Get(':month')
+  get(@CurrentCompany() company: CompanyContext, @Param('month', MonthParamPipe) month: string) {
+    return this.closing.get(company.id, month);
+  }
+
+  @Post(':month')
+  @HttpCode(200)
+  close(@CurrentCompany() company: CompanyContext, @Param('month', MonthParamPipe) month: string) {
+    return this.closing.close(company.id, month);
+  }
+}
