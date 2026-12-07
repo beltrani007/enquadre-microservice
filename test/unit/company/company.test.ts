@@ -145,11 +145,14 @@ describe('UpdateCompanySettings and GetCompany', () => {
 });
 
 describe('FindCompanyOfUser', () => {
-  it('finds the company of a user, or nothing before the onboarding', async () => {
+  it('finds the company of a user and its first month, or nothing before the onboarding', async () => {
     const { c, userId, company: created } = await onboarded();
     const other = await c.users.findOrCreate('bia@example.test');
 
-    expect(await c.findOfUser.execute(userId)).toBe(created.id);
+    expect(await c.findOfUser.execute(userId)).toEqual({
+      id: created.id,
+      activityStartMonth: '2024-03',
+    });
     expect(await c.findOfUser.execute(other.id)).toBeNull();
   });
 });

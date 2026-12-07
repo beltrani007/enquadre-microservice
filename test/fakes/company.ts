@@ -18,9 +18,9 @@ export class InMemoryCompanyRepository implements CompanyRepository {
     return Promise.resolve(company ? structuredClone(company) : null);
   }
 
-  findIdByUserId(userId: string): Promise<string | null> {
+  findByUserId(userId: string): Promise<Company | null> {
     const company = [...this.companies.values()].find((c) => c.userId === userId);
-    return Promise.resolve(company?.id ?? null);
+    return Promise.resolve(company ? structuredClone(company) : null);
   }
 
   create(company: NewCompany): Promise<Company> {
