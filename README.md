@@ -4,7 +4,7 @@ Backend do **PSIEnquadre**, app que ajuda psicólogas com CNPJ no Simples Nacion
 
 Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continuar pagando 6% e não 15,5%?". Ele também lembra de emitir as notas dos pacientes e de cumprir os prazos fiscais. No MVP, o app calcula, avisa e registra; não emite nota nem transmite declaração.
 
-> **Status:** fases 1 (fundação), 2 (motor fiscal) e 3 (dados e conta) prontas; fase 4 (cadastros) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
+> **Status:** fases 1 a 4 prontas (fundação, motor fiscal, dados e conta, cadastros); fase 5 (cálculos das telas) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
 
 ## O que o backend entrega
 
@@ -75,6 +75,8 @@ pnpm dev               # API em http://localhost:3000; os e-mails (magic link) s
 Rotas úteis: `GET /health` (não toca no banco), `GET /health/db`, documentação em `/v1/docs` e contrato em `/v1/openapi.json`.
 
 Login: `POST /v1/auth/magic-link`, `POST /v1/auth/magic-link/verify`, `POST /v1/auth/totp/verify`, `GET /v1/auth/me` e `POST /v1/auth/logout`. 2FA: `POST /v1/auth/totp/setup`, `POST /v1/auth/totp/enable` e `DELETE /v1/auth/totp`. Toda rota exige sessão, exceto as marcadas como públicas.
+
+Cadastros: `POST /v1/onboarding`, `GET` e `PATCH /v1/company`, `GET`, `POST` e `PATCH /v1/patients`, `GET /v1/invoices/{mes}` e `PATCH /v1/invoices/{mes}/{pacienteId}`, `GET /v1/monthly-records?from=&to=` e `PUT /v1/monthly-records/{mes}`. Sem faturamento informado, o mês usa a previsão pela soma dos pacientes (sessões × valor).
 
 O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
 

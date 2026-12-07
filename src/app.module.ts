@@ -2,10 +2,14 @@ import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { AuthModule } from './auth/auth.module';
 import { CommonModule } from './common/common.module';
+import { CompanyModule } from './company/company.module';
 import { ConfigModule, ENV } from './config/config.module';
 import type { Env } from './config/env';
 import { HealthController } from './health/health.controller';
+import { InvoicesModule } from './invoices/invoices.module';
 import { MailModule } from './mail/mail.module';
+import { MonthlyRecordsModule } from './monthly-records/monthly-records.module';
+import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 /** Strips the query string and the secret token from calendar feed URLs before logging. */
@@ -42,6 +46,10 @@ export function sanitizeLoggedUrl(url: string): string {
     CommonModule,
     MailModule,
     AuthModule,
+    CompanyModule,
+    PatientsModule,
+    InvoicesModule,
+    MonthlyRecordsModule,
   ],
   controllers: [HealthController],
 })
