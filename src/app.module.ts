@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { IdentityModule } from './modules/identity/identity.module';
-import { CalculationsModule } from './calculations/calculations.module';
+import { CalculationsModule } from './modules/calculations/calculations.module';
 import { SharedModule } from './shared/shared.module';
 import { CompanyModule } from './modules/company/company.module';
 import { ConfigModule, ENV } from './shared/infrastructure/config/config.module';
 import type { Env } from './shared/infrastructure/config/env';
-import { HealthController } from './health/health.controller';
+import { HealthController } from './shared/presentation/health.controller';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { MailModule } from './shared/infrastructure/mail/mail.module';
 import { BookkeepingModule } from './modules/bookkeeping/bookkeeping.module';

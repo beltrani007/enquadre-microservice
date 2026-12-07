@@ -100,8 +100,8 @@ export async function decemberScreen(settings: Partial<CompanySettings> = {}) {
   const dueDate = new GetDueDate();
   const listDeadlines = new ListDeadlines(obligations);
   const checklist = new GetInvoiceChecklist(patientMonths, listPatients);
-  const getProLabore = new GetProLabore(assess, dueDate);
-  const getClosing = new GetClosing(assess, checklist);
+  const getProLabore = new GetProLabore(assess, dueDate, clock);
+  const getClosing = new GetClosing(assess, checklist, clock);
 
   return {
     company,

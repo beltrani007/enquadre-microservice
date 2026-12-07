@@ -5,6 +5,8 @@ import { currentMonth } from '../../../shared/domain/time';
 import { compareYearMonths, type YearMonth } from '../../../tax-engine';
 import { ForecastRevenue } from '../../invoices/application/forecast-revenue.use-case';
 import { resolveMonth, type ResolvedMonth } from '../domain/monthly-record';
+
+export type { ResolvedMonth };
 import {
   MONTHLY_RECORD_REPOSITORY,
   type MonthlyRecordRepository,

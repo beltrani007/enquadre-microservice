@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { PAYROLL_TABLES, SIMPLES_TABLES } from '../src/tax-engine';
-import { seedTaxTables } from '../src/tax-tables/seed-tax-tables';
+import { seedTaxTables } from '../src/shared/infrastructure/tax-tables/seed-tax-tables';
 import { createTestPrisma, uniqueEmail } from './helpers/database';
 
 const prisma = createTestPrisma();
