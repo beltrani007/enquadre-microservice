@@ -2,6 +2,7 @@
 import eslint from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
+import architecture from './eslint.architecture.mjs';
 
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'src/generated/', 'node_modules/'] },
@@ -46,6 +47,7 @@ export default tseslint.config(
       ],
     },
   },
+  ...architecture,
   {
     files: ['**/*.test.ts', 'test/**/*.ts'],
     rules: {

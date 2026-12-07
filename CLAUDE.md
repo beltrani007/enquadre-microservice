@@ -39,6 +39,17 @@ Run `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - Patient nicknames, the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database. Tokens are stored only as SHA-256 hashes.
 - Logs, e-mails and the calendar feed never contain patient data, full e-mail addresses, cookies or tokens.
 
+## Clean architecture
+
+The layout and the migration plan are in `docs/plano-reescrita.md`. Code lives in `src/shared/` (cross-cutting) and `src/modules/<context>/`, each split in four layers; dependencies point inwards and `eslint.architecture.mjs` enforces it:
+
+- **`domain/`:** entities, value objects and pure rules. No NestJS, Prisma, zod or I/O. Rules throw `DomainError(kind, code, details)`.
+- **`application/`:** one use case per class with an `execute` method, plus the ports it needs (repository interfaces, `Mailer`, `Clock`, `Cipher`, `TokenGenerator`, `UnitOfWork`). Only `Injectable` and `Inject` from `@nestjs/common`; never an HTTP exception.
+- **`infrastructure/`:** adapters for the ports: Prisma repositories with explicit mappers (the only place that imports `src/generated/prisma`), crypto, mailers. Repositories read the client from `PrismaTransactionHost`, so they join the current `UnitOfWork`.
+- **`presentation/`:** controllers validate input with zod, call one use case and pass the result to a presenter. `DomainErrorFilter` turns a `DomainError` into `{ statusCode, code, ...details }`.
+- A module reaches another one only through its `application/` layer. The `<context>.module.ts` at the module root is the composition root that binds ports to adapters.
+- Use cases are unit tested with the in-memory fakes in `test/fakes/`; the end-to-end tests stay black-box and must not change during the rewrite.
+
 ## SOLID
 
 - **Single responsibility:** one class per file, one reason to change. Controllers only validate input and delegate; a service owns one screen or one domain concept; only the module that owns a table writes to it (others call its service).
