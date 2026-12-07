@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, HttpCode, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiZodBody, ZodValidationPipe } from '../common/zod';
+import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
 import { AllowMfaPending, ApiSession, CurrentAuth } from './auth.decorators';
 import type { AuthContext } from './auth.types';
 import { TotpService } from './totp.service';

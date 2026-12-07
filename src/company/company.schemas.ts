@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { centsSchema, dateSchema, monthSchema } from '../common/schemas';
+import { centsSchema, dateSchema, monthSchema } from '../shared/presentation/schemas';
 
 const dayOfMonth = z.number().int().min(1).max(28);
 

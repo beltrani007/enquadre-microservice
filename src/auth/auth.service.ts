@@ -1,10 +1,10 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
-import { generateToken, hashToken } from '../common/crypto/tokens';
-import { ENV } from '../config/config.module';
-import type { Env } from '../config/env';
-import { MAILER, type Mailer } from '../mail/mailer';
-import { PrismaService } from '../prisma/prisma.service';
+import { CLOCK, type Clock } from '../shared/application/clock';
+import { generateToken, hashToken } from '../shared/infrastructure/crypto/tokens';
+import { ENV } from '../shared/infrastructure/config/config.module';
+import type { Env } from '../shared/infrastructure/config/env';
+import { MAILER, type Mailer } from '../shared/application/mailer';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import { SessionsService } from './sessions.service';
 
 export const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;

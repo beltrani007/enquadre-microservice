@@ -2,7 +2,7 @@ import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiSession, CurrentAuth } from '../auth/auth.decorators';
 import type { AuthContext } from '../auth/auth.types';
-import { ApiZodBody, ZodValidationPipe } from '../common/zod';
+import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
 import { CurrentCompany, RequireCompany, type CompanyContext } from './company.guard';
 import {
   onboardingSchema,

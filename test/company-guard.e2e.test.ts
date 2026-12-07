@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CurrentCompany, RequireCompany } from '../src/company/company.guard';
 import type { CompanyContext } from '../src/company/company.guard';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service';
 import { uniqueEmail } from './helpers/database';
 import { createTestApp, login, type TestApp } from './helpers/app';
 

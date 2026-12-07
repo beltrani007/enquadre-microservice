@@ -1,11 +1,11 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiSession } from '../auth/auth.decorators';
-import { MonthParamPipe } from '../common/month-param.pipe';
+import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
 import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
 import { z } from 'zod';
-import { centsSchema } from '../common/schemas';
-import { ApiZodBody, ZodValidationPipe } from '../common/zod';
+import { centsSchema } from '../shared/presentation/schemas';
+import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
 import { ProLaboreService } from './pro-labore.service';
 
 const paymentSchema = z.strictObject({

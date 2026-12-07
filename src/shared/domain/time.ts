@@ -1,4 +1,4 @@
-import type { IsoDate, YearMonth } from '../tax-engine';
+import type { IsoDate, YearMonth } from '../../tax-engine';
 
 /** Dates and months follow Brazilian time: tax deadlines and "this month" are local. */
 export const TIME_ZONE = 'America/Sao_Paulo';

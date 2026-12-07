@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { EncryptionService } from '../common/crypto/encryption.service';
+import { EncryptionService } from '../shared/infrastructure/crypto/encryption.service';
 import type { Patient, PatientStatus } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import { nicknameProblem } from './nickname';
 import type { CreatePatientInput, UpdatePatientInput } from './patients.schemas';
 

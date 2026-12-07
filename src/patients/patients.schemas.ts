@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { centsSchema } from '../common/schemas';
+import { centsSchema } from '../shared/presentation/schemas';
 
 export const patientFields = {
   nickname: z.string(),

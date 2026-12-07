@@ -3,7 +3,7 @@ import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { ConsoleMailer } from './console.mailer';
 import { InMemoryMailer } from './in-memory.mailer';
-import { MAILER, type Mailer } from './mailer';
+import { MAILER, type Mailer } from '../../application/mailer';
 
 @Global()
 @Module({

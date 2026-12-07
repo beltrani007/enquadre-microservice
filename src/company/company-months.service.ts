@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
+import { CLOCK, type Clock } from '../shared/application/clock';
 import { activityStartMonth, assertMonthInRange, assertMonthOpen } from '../common/company-months';
-import { currentMonth } from '../common/time';
+import { currentMonth } from '../shared/domain/time';
 import type { Company } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import { addMonths, type YearMonth } from '../tax-engine';
 
 /** Which months of the company a screen may read or change. */
