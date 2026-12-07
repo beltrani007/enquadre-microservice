@@ -3,14 +3,14 @@ import { LoggerModule } from 'nestjs-pino';
 import { IdentityModule } from './modules/identity/identity.module';
 import { CalculationsModule } from './calculations/calculations.module';
 import { SharedModule } from './shared/shared.module';
-import { CompanyModule } from './company/company.module';
+import { CompanyModule } from './modules/company/company.module';
 import { ConfigModule, ENV } from './shared/infrastructure/config/config.module';
 import type { Env } from './shared/infrastructure/config/env';
 import { HealthController } from './health/health.controller';
 import { InvoicesModule } from './invoices/invoices.module';
 import { MailModule } from './shared/infrastructure/mail/mail.module';
 import { MonthlyRecordsModule } from './monthly-records/monthly-records.module';
-import { PatientsModule } from './patients/patients.module';
+import { PatientsModule } from './modules/patients/patients.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 
 /** Strips the query string and the secret token from calendar feed URLs before logging. */

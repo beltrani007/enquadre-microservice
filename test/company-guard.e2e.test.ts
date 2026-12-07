@@ -1,8 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CurrentCompany, RequireCompany } from '../src/company/company.guard';
-import type { CompanyContext } from '../src/company/company.guard';
+import { CurrentCompany, RequireCompany } from '../src/shared/presentation/company/company-context';
+import type { CompanyContext } from '../src/shared/presentation/company/company-context';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service';
 import { uniqueEmail } from './helpers/database';
 import { createTestApp, login, type TestApp } from './helpers/app';

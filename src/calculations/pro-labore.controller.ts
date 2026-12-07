@@ -2,7 +2,11 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiSession } from '../shared/presentation/auth/auth.decorators';
 import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
-import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
+import {
+  CurrentCompany,
+  RequireCompany,
+  type CompanyContext,
+} from '../shared/presentation/company/company-context';
 import { z } from 'zod';
 import { centsSchema } from '../shared/presentation/schemas';
 import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';

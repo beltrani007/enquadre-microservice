@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { ApiSession } from '../shared/presentation/auth/auth.decorators';
 import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
 import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
-import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
+import {
+  CurrentCompany,
+  RequireCompany,
+  type CompanyContext,
+} from '../shared/presentation/company/company-context';
 import { InvoicesService } from './invoices.service';
 
 const updateSchema = z.strictObject({
