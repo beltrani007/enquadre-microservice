@@ -53,18 +53,16 @@ export function openingRows(
     }));
 }
 
-/** The row after an edit; ticking a document records when, unticking clears it. */
-export function applyPatch(
-  row: PatientMonth,
+/** The fields an edit changes; ticking a document records when, unticking clears it. */
+export function checklistChanges(
   documentType: DocumentType,
   patch: ChecklistPatch,
   now: Date,
-): PatientMonth {
+): Partial<Pick<PatientMonth, 'sessions' | 'invoiceIssuedAt' | 'receiptIssuedAt'>> {
   if (patch.receiptIssued !== undefined && documentType !== 'nfse_receipt') {
     throw new DomainError('invalid', 'receipt_not_required');
   }
   return {
-    ...row,
     ...(patch.sessions !== undefined ? { sessions: patch.sessions } : {}),
     ...(patch.invoiceIssued !== undefined
       ? { invoiceIssuedAt: patch.invoiceIssued ? now : null }

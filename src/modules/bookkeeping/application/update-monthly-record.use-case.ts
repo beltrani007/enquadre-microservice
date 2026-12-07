@@ -5,8 +5,7 @@ import { assertMonthInRange } from '../../../shared/domain/months';
 import { currentMonth } from '../../../shared/domain/time';
 import type { YearMonth } from '../../../tax-engine';
 import {
-  applyUpdate,
-  emptyRecord,
+  updateChanges,
   type MonthlyRecordUpdate,
   type ResolvedMonth,
 } from '../domain/monthly-record';
@@ -34,8 +33,7 @@ export class UpdateMonthlyRecord {
   ): Promise<ResolvedMonth> {
     assertMonthInRange(month, company.activityStartMonth, currentMonth(this.clock.now()));
     await this.assertOpen.execute(company.id, month);
-    const record = await this.records.find(company.id, month);
-    await this.records.save(applyUpdate(record ?? emptyRecord(company.id, month), update));
+    await this.records.upsert(company.id, month, updateChanges(update));
     const [resolved] = await this.resolve.execute(company, [month]);
     return resolved!;
   }

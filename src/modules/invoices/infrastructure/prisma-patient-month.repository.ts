@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { PatientMonth as PatientMonthRow } from '../../../generated/prisma/client';
 import { PrismaTransactionHost } from '../../../shared/infrastructure/prisma/transaction-host';
 import type { YearMonth } from '../../../tax-engine';
-import type { PatientMonthRepository } from '../application/ports/patient-month.repository';
+import type {
+  PatientMonthChanges,
+  PatientMonthRepository,
+} from '../application/ports/patient-month.repository';
 import type { PatientMonth } from '../domain/patient-month';
 
 function toPatientMonth(row: PatientMonthRow): PatientMonth {
@@ -39,11 +42,15 @@ export class PrismaPatientMonthRepository implements PatientMonthRepository {
     await this.host.client.patientMonth.createMany({ data: [...rows], skipDuplicates: true });
   }
 
-  async save(row: PatientMonth): Promise<void> {
-    const { patientId, month, ...data } = row;
-    await this.host.client.patientMonth.update({
+  async update(
+    patientId: string,
+    month: YearMonth,
+    changes: PatientMonthChanges,
+  ): Promise<PatientMonth> {
+    const row = await this.host.client.patientMonth.update({
       where: { patientId_month: { patientId, month } },
-      data,
+      data: changes,
     });
+    return toPatientMonth(row);
   }
 }

@@ -62,9 +62,11 @@ export function assertOpen(record: Pick<MonthlyRecord, 'closedAt'> | null): void
   if (record?.closedAt) throw new DomainError('conflict', 'month_closed');
 }
 
-export function applyUpdate(record: MonthlyRecord, update: MonthlyRecordUpdate): MonthlyRecord {
+/** The fields a correction changes; an omitted field keeps its value. */
+export function updateChanges(
+  update: MonthlyRecordUpdate,
+): Partial<Omit<MonthlyRecord, 'companyId' | 'month'>> {
   return {
-    ...record,
     ...(update.revenueCents !== undefined
       ? {
           revenueCents: update.revenueCents,
