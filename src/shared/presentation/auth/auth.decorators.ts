@@ -1,10 +1,12 @@
 import { SetMetadata, createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import { ApiCookieAuth } from '@nestjs/swagger';
-import { SESSION_SECURITY } from './session-cookie';
-import type { AuthenticatedRequest, AuthContext } from './auth.types';
+import type { AuthContext } from '../../application/auth-context';
+import type { AuthenticatedRequest } from './authenticated-request';
 
 export const IS_PUBLIC = 'auth:isPublic';
 export const ALLOW_MFA_PENDING = 'auth:allowMfaPending';
+/** Name of the session security scheme in the OpenAPI contract. */
+export const SESSION_SECURITY = 'session';
 
 /** Route open to anyone; every other route needs a session. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);

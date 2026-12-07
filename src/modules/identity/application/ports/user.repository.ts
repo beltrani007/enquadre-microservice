@@ -1,0 +1,26 @@
+import type { User } from '../../domain/user';
+
+export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
+
+export interface UserProfile {
+  email: string;
+  totpEnabled: boolean;
+  hasCompany: boolean;
+}
+
+export interface UserRepository {
+  findById(id: string): Promise<User | null>;
+  /** The account is created the first time its magic link is used. */
+  findOrCreate(email: string): Promise<User>;
+  profile(id: string): Promise<UserProfile | null>;
+  startTotpSetup(id: string, secretEncrypted: string): Promise<void>;
+  enableTotp(
+    id: string,
+    totp: { enabledAt: Date; lastUsedStep: number; recoveryCodeHashes: string[] },
+  ): Promise<void>;
+  /** Accepts `step` only when it is after the last accepted one, even under concurrency. */
+  spendTotpStep(id: string, step: number): Promise<boolean>;
+  /** Removes an unused recovery code; false when it was not there (or was just spent). */
+  spendRecoveryCode(id: string, hash: string): Promise<boolean>;
+  disableTotp(id: string): Promise<void>;
+}

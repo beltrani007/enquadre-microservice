@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
-import { ApiSession } from '../auth/auth.decorators';
+import { ApiSession } from '../shared/presentation/auth/auth.decorators';
 import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
 import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
 import {

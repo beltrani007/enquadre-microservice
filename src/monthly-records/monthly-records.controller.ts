@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiSession } from '../auth/auth.decorators';
+import { ApiSession } from '../shared/presentation/auth/auth.decorators';
 import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
 import { centsSchema, monthSchema } from '../shared/presentation/schemas';
 import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';

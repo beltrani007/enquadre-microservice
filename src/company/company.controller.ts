@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { ApiSession, CurrentAuth } from '../auth/auth.decorators';
-import type { AuthContext } from '../auth/auth.types';
+import { ApiSession, CurrentAuth } from '../shared/presentation/auth/auth.decorators';
+import type { AuthContext } from '../shared/application/auth-context';
 import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
 import { CurrentCompany, RequireCompany, type CompanyContext } from './company.guard';
 import {

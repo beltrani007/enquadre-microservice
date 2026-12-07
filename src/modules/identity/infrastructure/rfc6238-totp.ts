@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { Totp } from '../application/ports/totp';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const STEP_SECONDS = 30;
@@ -89,4 +90,18 @@ export function buildOtpauthUrl(secret: string, account: string, issuer: string)
     period: String(STEP_SECONDS),
   });
   return `otpauth://totp/${label}?${params.toString()}`;
+}
+
+export class Rfc6238Totp implements Totp {
+  generateSecret(): string {
+    return generateTotpSecret();
+  }
+
+  otpauthUrl(secret: string, account: string, issuer: string): string {
+    return buildOtpauthUrl(secret, account, issuer);
+  }
+
+  matchStep(secret: string, code: string, at: Date): number | null {
+    return matchTotpStep(secret, code, at);
+  }
 }
