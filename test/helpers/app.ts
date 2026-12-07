@@ -3,24 +3,14 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
-import { CLOCK, type Clock } from '../../src/shared/application/clock';
+import { CLOCK } from '../../src/shared/application/clock';
+import { FakeClock } from '../fakes/fake-clock';
+
+export { FakeClock };
 import { configureApp } from '../../src/configure-app';
 import { MAILER } from '../../src/shared/application/mailer';
 import { InMemoryMailer } from '../../src/shared/infrastructure/mail/in-memory.mailer';
 import { PrismaService } from '../../src/shared/infrastructure/prisma/prisma.service';
-
-/** Clock the tests move by hand, to cross expirations without waiting. */
-export class FakeClock implements Clock {
-  constructor(private current = new Date('2026-12-06T12:00:00Z')) {}
-
-  now(): Date {
-    return new Date(this.current);
-  }
-
-  advance(ms: number): void {
-    this.current = new Date(this.current.getTime() + ms);
-  }
-}
 
 export interface TestApp {
   app: INestApplication;
