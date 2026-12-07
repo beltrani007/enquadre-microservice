@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { AuthModule } from './auth/auth.module';
+import { CalculationsModule } from './calculations/calculations.module';
 import { CommonModule } from './common/common.module';
 import { CompanyModule } from './company/company.module';
 import { ConfigModule, ENV } from './config/config.module';
@@ -50,6 +51,7 @@ export function sanitizeLoggedUrl(url: string): string {
     PatientsModule,
     InvoicesModule,
     MonthlyRecordsModule,
+    CalculationsModule,
   ],
   controllers: [HealthController],
 })

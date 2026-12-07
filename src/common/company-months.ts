@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
 import { addMonths, compareYearMonths, type YearMonth } from '../tax-engine';
 
 /**
@@ -24,4 +25,17 @@ export function monthRange(from: YearMonth, to: YearMonth): YearMonth[] {
 
 export function activityStartMonth(company: { activityStart: Date }): YearMonth {
   return company.activityStart.toISOString().slice(0, 7);
+}
+
+/** Throws 409 `month_closed` when the month was closed (closing screen). */
+export async function assertMonthOpen(
+  prisma: PrismaService,
+  companyId: string,
+  month: YearMonth,
+): Promise<void> {
+  const record = await prisma.monthlyRecord.findUnique({
+    where: { companyId_month: { companyId, month } },
+    select: { closedAt: true },
+  });
+  if (record?.closedAt) throw new ConflictException({ statusCode: 409, code: 'month_closed' });
 }

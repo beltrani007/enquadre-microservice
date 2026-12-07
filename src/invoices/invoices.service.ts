@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
-import { activityStartMonth, assertMonthInRange } from '../common/company-months';
+import { activityStartMonth, assertMonthInRange, assertMonthOpen } from '../common/company-months';
 import { currentMonth } from '../common/time';
 import type { DocumentType, PatientMonth } from '../generated/prisma/client';
 import { PatientsService } from '../patients/patients.service';
@@ -74,6 +74,8 @@ export class InvoicesService {
     patch: ChecklistUpdate,
   ): Promise<ChecklistItem> {
     await this.assertMonth(companyId, month);
+    // The forecast of a closed month is frozen, so its checklist is read-only.
+    await assertMonthOpen(this.prisma, companyId, month);
     const row = await this.prisma.patientMonth.findFirst({
       where: { patientId, month, patient: { companyId } },
       include: { patient: { select: { nicknameEncrypted: true, documentType: true } } },

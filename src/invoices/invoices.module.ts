@@ -9,6 +9,6 @@ import { PatientMonthsService } from './patient-months.service';
   imports: [CompanyModule, PatientsModule],
   controllers: [InvoicesController],
   providers: [InvoicesService, PatientMonthsService],
-  exports: [PatientMonthsService],
+  exports: [InvoicesService, PatientMonthsService],
 })
 export class InvoicesModule {}
