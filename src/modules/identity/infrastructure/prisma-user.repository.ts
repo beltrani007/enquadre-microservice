@@ -87,6 +87,13 @@ export class PrismaUserRepository implements UserRepository {
     return spent.count === 1;
   }
 
+  async acceptTerms(id: string, version: string, acceptedAt: Date): Promise<void> {
+    await this.host.client.user.update({
+      where: { id },
+      data: { termsVersion: version, termsAcceptedAt: acceptedAt },
+    });
+  }
+
   async disableTotp(id: string): Promise<void> {
     await this.host.client.user.update({
       where: { id },

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { Company } from '../generated/prisma/client';
-import { activityStartMonth, monthRange } from '../common/company-months';
+import type { Company } from '../modules/company/domain/company';
+import { monthRange } from '../shared/domain/months';
+import { activityStartMonth } from '../modules/company/domain/company';
 import { currentMonth } from '../shared/domain/time';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';

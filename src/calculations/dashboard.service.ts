@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../shared/application/clock';
 import { monthRange } from '../common/company-months';
 import { today } from '../shared/domain/time';
-import { CompanyMonthsService } from '../company/company-months.service';
+import { CompanyMonths } from '../modules/company/application/company-months';
 import { DeadlinesService, type DeadlineItem } from '../deadlines/deadlines.service';
 import { MonthlyRecordsService } from '../monthly-records/monthly-records.service';
 import {
@@ -43,7 +43,7 @@ export interface Dashboard {
 @Injectable()
 export class DashboardService {
   constructor(
-    private readonly months: CompanyMonthsService,
+    private readonly months: CompanyMonths,
     private readonly assessments: AssessmentService,
     private readonly records: MonthlyRecordsService,
     private readonly deadlines: DeadlinesService,
