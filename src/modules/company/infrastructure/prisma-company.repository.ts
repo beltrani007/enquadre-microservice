@@ -1,0 +1,57 @@
+import { Injectable } from '@nestjs/common';
+import type { Company as CompanyRow } from '../../../generated/prisma/client';
+import { PrismaTransactionHost } from '../../../shared/infrastructure/prisma/transaction-host';
+import type {
+  CompanyRepository,
+  CompanyUpdate,
+  NewCompany,
+} from '../application/ports/company.repository';
+import type { Company } from '../domain/company';
+
+function toCompany(row: CompanyRow): Company {
+  return {
+    id: row.id,
+    userId: row.userId,
+    tradeName: row.tradeName,
+    activityStart: row.activityStart.toISOString().slice(0, 10),
+    createdAt: row.createdAt,
+    factorRTarget: row.factorRTarget.toNumber(),
+    includeCppInPayroll: row.includeCppInPayroll,
+    proLaboreDay: row.proLaboreDay,
+    invoiceMode: row.invoiceMode,
+    invoiceDay: row.invoiceDay,
+    irrfDependents: row.irrfDependents,
+    emailReminders: row.emailReminders,
+  };
+}
+
+@Injectable()
+export class PrismaCompanyRepository implements CompanyRepository {
+  constructor(private readonly host: PrismaTransactionHost) {}
+
+  async findById(id: string): Promise<Company | null> {
+    const row = await this.host.client.company.findUnique({ where: { id } });
+    return row ? toCompany(row) : null;
+  }
+
+  async findIdByUserId(userId: string): Promise<string | null> {
+    const row = await this.host.client.company.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    return row?.id ?? null;
+  }
+
+  async create(company: NewCompany): Promise<Company> {
+    const { activityStart, ...rest } = company;
+    return toCompany(
+      await this.host.client.company.create({
+        data: { ...rest, activityStart: new Date(`${activityStart}T00:00:00Z`) },
+      }),
+    );
+  }
+
+  async update(id: string, patch: CompanyUpdate): Promise<Company> {
+    return toCompany(await this.host.client.company.update({ where: { id }, data: patch }));
+  }
+}

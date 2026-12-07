@@ -1,8 +1,10 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CLOCK, type Clock } from '../shared/application/clock';
-import { CompanyMonthsService } from '../company/company-months.service';
+import { CompanyMonths } from '../modules/company/application/company-months';
 import type { DocumentType, PatientMonth } from '../generated/prisma/client';
-import { PatientsService } from '../patients/patients.service';
+import { CIPHER, type Cipher } from '../shared/application/cipher';
+import { assertMonthOpen } from '../common/company-months';
+import { decryptNickname } from '../modules/patients/infrastructure/nickname-cipher';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import type { YearMonth } from '../tax-engine';
 import { PatientMonthsService } from './patient-months.service';
@@ -39,8 +41,8 @@ export class InvoicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly patientMonths: PatientMonthsService,
-    private readonly patients: PatientsService,
-    private readonly months: CompanyMonthsService,
+    @Inject(CIPHER) private readonly cipher: Cipher,
+    private readonly months: CompanyMonths,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -76,7 +78,7 @@ export class InvoicesService {
   ): Promise<ChecklistItem> {
     await this.months.assertInRange(companyId, month, 1);
     // The forecast of a closed month is frozen, so its checklist is read-only.
-    await this.months.assertOpen(companyId, month);
+    await assertMonthOpen(this.prisma, companyId, month);
     const row = await this.prisma.patientMonth.findFirst({
       where: { patientId, month, patient: { companyId } },
       include: { patient: { select: { nicknameEncrypted: true, documentType: true } } },
@@ -105,7 +107,7 @@ export class InvoicesService {
   private toItem(row: Row): ChecklistItem {
     return {
       patientId: row.patientId,
-      nickname: this.patients.decryptNickname(row.patient),
+      nickname: decryptNickname(this.cipher, row.patient.nicknameEncrypted),
       documentType: row.patient.documentType,
       sessions: row.sessions,
       sessionFeeCents: row.sessionFeeCents,

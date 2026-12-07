@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../shared/application/clock';
-import { CompanyMonthsService } from '../company/company-months.service';
+import { assertMonthOpen } from '../common/company-months';
+import { CompanyMonths } from '../modules/company/application/company-months';
 import { DeadlinesService } from '../deadlines/deadlines.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
@@ -54,7 +55,7 @@ function toView({ record, assessment }: MonthAssessment, dueDate: IsoDate): ProL
 export class ProLaboreService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly months: CompanyMonthsService,
+    private readonly months: CompanyMonths,
     private readonly deadlines: DeadlinesService,
     private readonly assessments: AssessmentService,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -74,7 +75,7 @@ export class ProLaboreService {
   async pay(companyId: string, month: YearMonth, amountCents?: number): Promise<ProLaboreView> {
     // Only a month that has started can be paid.
     const company = await this.months.assertInRange(companyId, month, 0);
-    await this.months.assertOpen(companyId, month);
+    await assertMonthOpen(this.prisma, companyId, month);
     const amount =
       amountCents ??
       (await this.assessments.assess(companyId, month)).assessment.minimumProLabore.amountCents;

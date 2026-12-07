@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../shared/application/clock';
-import { CompanyMonthsService } from '../company/company-months.service';
+import { assertMonthOpen } from '../common/company-months';
+import { CompanyMonths } from '../modules/company/application/company-months';
 import { InvoicesService } from '../invoices/invoices.service';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import type { FactorR, Warning, YearMonth } from '../tax-engine';
@@ -25,7 +26,7 @@ export interface Closing {
 export class ClosingService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly months: CompanyMonthsService,
+    private readonly months: CompanyMonths,
     private readonly assessments: AssessmentService,
     private readonly invoices: InvoicesService,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -58,7 +59,7 @@ export class ClosingService {
    */
   async close(companyId: string, month: YearMonth): Promise<Closing> {
     await this.months.assertInRange(companyId, month, 0);
-    await this.months.assertOpen(companyId, month);
+    await assertMonthOpen(this.prisma, companyId, month);
     const { record } = await this.assessments.assess(companyId, month);
     const frozen =
       record.revenueSource === 'patients'

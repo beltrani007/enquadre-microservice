@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { CompanyModule } from '../company/company.module';
+import { CompanyModule } from '../modules/company/company.module';
 import { DeadlinesModule } from '../deadlines/deadlines.module';
 import { InvoicesModule } from '../invoices/invoices.module';
 import { MonthlyRecordsModule } from '../monthly-records/monthly-records.module';
