@@ -7,7 +7,7 @@ import { currentMonth } from '../../../shared/domain/time';
 import { addMonths, type YearMonth } from '../../../tax-engine';
 import { ListPatients } from '../../patients/application/list-patients.use-case';
 import { checklistItem, type ChecklistItem } from '../domain/checklist';
-import { applyPatch, type ChecklistPatch } from '../domain/patient-month';
+import { checklistChanges, type ChecklistPatch } from '../domain/patient-month';
 import { MONTH_LOCK, type MonthLock } from './ports/month-lock';
 import {
   PATIENT_MONTH_REPOSITORY,
@@ -46,8 +46,8 @@ export class UpdateChecklistItem {
     const patient = patients.find((p) => p.id === patientId);
     if (!row || !patient) throw new DomainError('not_found', 'patient_month_not_found');
 
-    const updated = applyPatch(row, patient.documentType, patch, now);
-    await this.rows.save(updated);
+    const changes = checklistChanges(patient.documentType, patch, now);
+    const updated = await this.rows.update(patientId, month, changes);
     return checklistItem(updated, patient);
   }
 }

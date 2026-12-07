@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { MonthlyRecord as MonthlyRecordRow } from '../../../generated/prisma/client';
 import { PrismaTransactionHost } from '../../../shared/infrastructure/prisma/transaction-host';
 import type { YearMonth } from '../../../tax-engine';
-import type { MonthlyRecordRepository } from '../application/ports/monthly-record.repository';
+import type {
+  MonthlyRecordChanges,
+  MonthlyRecordRepository,
+} from '../application/ports/monthly-record.repository';
 import type { MonthlyRecord } from '../domain/monthly-record';
 
 function toRecord(row: MonthlyRecordRow): MonthlyRecord {
@@ -37,12 +40,11 @@ export class PrismaMonthlyRecordRepository implements MonthlyRecordRepository {
     return rows.map(toRecord);
   }
 
-  async save(record: MonthlyRecord): Promise<void> {
-    const { companyId, month, ...data } = record;
+  async upsert(companyId: string, month: YearMonth, changes: MonthlyRecordChanges): Promise<void> {
     await this.host.client.monthlyRecord.upsert({
       where: { companyId_month: { companyId, month } },
-      create: record,
-      update: data,
+      create: { companyId, month, ...changes },
+      update: changes,
     });
   }
 
