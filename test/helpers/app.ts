@@ -1,0 +1,71 @@
+import type { INestApplication, Type } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { AppModule } from '../../src/app.module';
+import { CLOCK, type Clock } from '../../src/common/clock';
+import { configureApp } from '../../src/configure-app';
+import { MAILER } from '../../src/mail/mailer';
+import { InMemoryMailer } from '../../src/mail/in-memory.mailer';
+import { PrismaService } from '../../src/prisma/prisma.service';
+
+/** Clock the tests move by hand, to cross expirations without waiting. */
+export class FakeClock implements Clock {
+  constructor(private current = new Date('2026-12-06T12:00:00Z')) {}
+
+  now(): Date {
+    return new Date(this.current);
+  }
+
+  advance(ms: number): void {
+    this.current = new Date(this.current.getTime() + ms);
+  }
+}
+
+export interface TestApp {
+  app: INestApplication;
+  server: App;
+  clock: FakeClock;
+  mailer: InMemoryMailer;
+  prisma: PrismaService;
+}
+
+/** `controllers` adds test-only routes, e.g. to exercise guards. */
+export async function createTestApp(controllers: Type[] = []): Promise<TestApp> {
+  const clock = new FakeClock();
+  const mailer = new InMemoryMailer();
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers })
+    .overrideProvider(CLOCK)
+    .useValue(clock)
+    .overrideProvider(MAILER)
+    .useValue(mailer)
+    .compile();
+  const app = configureApp(moduleRef.createNestApplication({ logger: false }));
+  await app.init();
+  return { app, server: app.getHttpServer(), clock, mailer, prisma: app.get(PrismaService) };
+}
+
+/** Extracts the token from the last magic link e-mailed to `email`. */
+export function magicLinkToken(mailer: InMemoryMailer, email: string): string {
+  const message = mailer.lastTo(email.trim().toLowerCase());
+  const match = /#token=([A-Za-z0-9_-]+)/.exec(message?.text ?? '');
+  if (!match?.[1]) throw new Error(`No magic link was sent to ${email}`);
+  return match[1];
+}
+
+/** Requests a magic link, verifies it and returns the session cookie. */
+export async function login(t: TestApp, email: string): Promise<string> {
+  await request(t.server).post('/v1/auth/magic-link').send({ email }).expect(202);
+  const res = await request(t.server)
+    .post('/v1/auth/magic-link/verify')
+    .send({ token: magicLinkToken(t.mailer, email) })
+    .expect(200);
+  return sessionCookieFrom(res);
+}
+
+export function sessionCookieFrom(res: request.Response): string {
+  const header = res.headers['set-cookie'] as unknown as string[] | undefined;
+  const cookie = header?.find((value) => value.startsWith('enquadre_session='));
+  if (!cookie) throw new Error('No session cookie in the response');
+  return cookie.split(';')[0]!;
+}

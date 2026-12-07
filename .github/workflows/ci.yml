@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -76,7 +76,7 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -98,7 +98,7 @@ jobs:
           ' >> "$GITHUB_STEP_SUMMARY"
       - name: Relatórios
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports-node-${{ matrix.node }}
           path: |
@@ -126,20 +126,24 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Sobe o build de produção e chama /health
+      # Production refuses the console mailer until the real provider arrives (phase 7),
+      # so the smoke test runs the production build in development mode.
+      - name: Sobe o build e chama /health
         env:
-          NODE_ENV: production
+          NODE_ENV: development
           PORT: '3000'
           LOG_LEVEL: warn
+          APP_URL: http://localhost:5173
+          MAIL_DRIVER: console
         run: |
-          node dist/main.js > app.log 2>&1 &
+          ENCRYPTION_KEYS="1:$(openssl rand -base64 32)" node dist/main.js > app.log 2>&1 &
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:3000/health; then break; fi
             sleep 1
@@ -152,7 +156,7 @@ jobs:
       - name: Log da API
         if: failure()
         run: cat app.log || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -164,12 +168,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: pnpm audit (produção, high ou pior)
-        run: pnpm audit --prod --audit-level high
+      # Fails on any known vulnerability, of any severity, in any dependency.
+      - name: pnpm audit (qualquer severidade)
+        run: pnpm audit --audit-level low
 
   # Job único para a proteção da branch main: exija só "CI ok" como check obrigatório.
   ci-ok:

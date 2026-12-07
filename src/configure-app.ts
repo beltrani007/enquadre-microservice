@@ -1,5 +1,6 @@
 import { RequestMethod, type INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SESSION_COOKIE, SESSION_SECURITY } from './auth/session-cookie';
 
 export const API_PREFIX = 'v1';
 
@@ -22,6 +23,7 @@ export function configureApp(app: INestApplication): INestApplication {
       .setTitle('PSIEnquadre API')
       .setDescription('Pro-labore, Factor R and tax reminders for psychologists running a company')
       .setVersion('0.1.0')
+      .addCookieAuth(SESSION_COOKIE, { type: 'apiKey', in: 'cookie' }, SESSION_SECURITY)
       .build(),
   );
   SwaggerModule.setup(`${API_PREFIX}/docs`, app, document, {
