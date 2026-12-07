@@ -1,11 +1,10 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
-import { activityStartMonth, assertMonthInRange } from '../common/company-months';
-import { currentMonth } from '../common/time';
+import { CompanyMonthsService } from '../company/company-months.service';
 import type { DocumentType, PatientMonth } from '../generated/prisma/client';
 import { PatientsService } from '../patients/patients.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { addMonths, type YearMonth } from '../tax-engine';
+import type { YearMonth } from '../tax-engine';
 import { PatientMonthsService } from './patient-months.service';
 
 export interface ChecklistItem {
@@ -41,12 +40,14 @@ export class InvoicesService {
     private readonly prisma: PrismaService,
     private readonly patientMonths: PatientMonthsService,
     private readonly patients: PatientsService,
+    private readonly months: CompanyMonthsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /** PRD RF-10: the month's patients, totals and what is still to issue. */
   async checklist(companyId: string, month: YearMonth): Promise<Checklist> {
-    await this.assertMonth(companyId, month);
+    // The checklist goes from the activity start to next month, to plan ahead.
+    await this.months.assertInRange(companyId, month, 1);
     await this.patientMonths.openMonth(companyId, month);
     const rows = await this.prisma.patientMonth.findMany({
       where: { month, patient: { companyId } },
@@ -73,7 +74,9 @@ export class InvoicesService {
     patientId: string,
     patch: ChecklistUpdate,
   ): Promise<ChecklistItem> {
-    await this.assertMonth(companyId, month);
+    await this.months.assertInRange(companyId, month, 1);
+    // The forecast of a closed month is frozen, so its checklist is read-only.
+    await this.months.assertOpen(companyId, month);
     const row = await this.prisma.patientMonth.findFirst({
       where: { patientId, month, patient: { companyId } },
       include: { patient: { select: { nicknameEncrypted: true, documentType: true } } },
@@ -97,13 +100,6 @@ export class InvoicesService {
       include: { patient: { select: { nicknameEncrypted: true, documentType: true } } },
     });
     return this.toItem(updated);
-  }
-
-  /** The checklist goes from the activity start to next month, to plan ahead. */
-  private async assertMonth(companyId: string, month: YearMonth): Promise<void> {
-    const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
-    const next = addMonths(currentMonth(this.clock.now()), 1);
-    assertMonthInRange(month, activityStartMonth(company), next);
   }
 
   private toItem(row: Row): ChecklistItem {

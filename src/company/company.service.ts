@@ -80,6 +80,8 @@ export class CompanyService {
         data: {
           userId,
           tradeName: input.tradeName,
+          // The app tracks deadlines from the month of the onboarding on.
+          createdAt: now,
           activityStart: new Date(`${input.activityStart}T00:00:00Z`),
           ...settings,
           invoiceMode,

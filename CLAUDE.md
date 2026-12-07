@@ -39,6 +39,14 @@ Run `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - Patient nicknames, the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database. Tokens are stored only as SHA-256 hashes.
 - Logs, e-mails and the calendar feed never contain patient data, full e-mail addresses, cookies or tokens.
 
+## SOLID
+
+- **Single responsibility:** one class per file, one reason to change. Controllers only validate input and delegate; a service owns one screen or one domain concept; only the module that owns a table writes to it (others call its service).
+- **Open/closed:** extend by adding a provider, a table or a strategy (a new mailer, a new tax table JSON), not by editing a `switch` in existing code.
+- **Liskov substitution:** every implementation of a port (`Clock`, `Mailer`, the test fakes) honours the same contract, so tests and production run the same code paths.
+- **Interface segregation:** depend on the narrowest type you need (`Pick<Company, ...>`, a port with only the methods used), not on whole records or services.
+- **Dependency inversion:** side effects (time, e-mail, randomness, the database seen from the application layer) are reached through injected abstractions, never instantiated inside a service.
+
 ## Dependencies
 
 - Use the latest stable version of every library and GitHub Action. Pre-releases (rc, beta) stay out.

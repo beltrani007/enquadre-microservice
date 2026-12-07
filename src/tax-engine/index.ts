@@ -13,3 +13,4 @@ export * from './simples';
 export * from './tables';
 export * from './trail';
 export * from './year-month';
+export * from './version';

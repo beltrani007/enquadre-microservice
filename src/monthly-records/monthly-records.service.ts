@@ -1,6 +1,11 @@
-import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
-import { activityStartMonth, assertMonthInRange, monthRange } from '../common/company-months';
+import {
+  activityStartMonth,
+  assertMonthInRange,
+  assertMonthOpen,
+  monthRange,
+} from '../common/company-months';
 import { currentMonth } from '../common/time';
 import type { MonthlyRecord } from '../generated/prisma/client';
 import { PatientMonthsService } from '../invoices/patient-months.service';
@@ -36,14 +41,15 @@ function toResponse(
   record: MonthlyRecord | undefined,
   patientsRevenueCents: number | null,
 ): MonthlyRecordResponse {
-  const reported = record?.revenueCents ?? null;
+  // A closed month keeps its forecast frozen in revenueCents, with the source "patients".
+  const stored = record?.revenueCents ?? null;
   const revenueSource =
-    reported !== null ? 'reported' : patientsRevenueCents !== null ? 'patients' : null;
+    stored !== null ? record!.revenueSource : patientsRevenueCents !== null ? 'patients' : null;
   return {
     month,
-    revenueCents: reported ?? patientsRevenueCents,
+    revenueCents: stored ?? patientsRevenueCents,
     revenueSource,
-    reportedRevenueCents: reported,
+    reportedRevenueCents: revenueSource === 'reported' ? stored : null,
     patientsRevenueCents,
     proLaboreCents: record?.proLaboreCents ?? null,
     otherPayrollCents: record?.otherPayrollCents ?? 0,
@@ -78,7 +84,7 @@ export class MonthlyRecordsService {
         maxMonths: MAX_RANGE_MONTHS,
       });
     }
-    return this.build(companyId, months);
+    return this.resolve(companyId, months);
   }
 
   async put(
@@ -88,10 +94,7 @@ export class MonthlyRecordsService {
   ): Promise<MonthlyRecordResponse> {
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
     assertMonthInRange(month, activityStartMonth(company), currentMonth(this.clock.now()));
-    const existing = await this.prisma.monthlyRecord.findUnique({
-      where: { companyId_month: { companyId, month } },
-    });
-    if (existing?.closedAt) throw new ConflictException({ statusCode: 409, code: 'month_closed' });
+    await assertMonthOpen(this.prisma, companyId, month);
 
     const data = {
       ...(update.revenueCents !== undefined
@@ -112,11 +115,12 @@ export class MonthlyRecordsService {
       create: { companyId, month, ...data },
       update: data,
     });
-    const [record] = await this.build(companyId, [month]);
+    const [record] = await this.resolve(companyId, [month]);
     return record!;
   }
 
-  private async build(companyId: string, months: YearMonth[]): Promise<MonthlyRecordResponse[]> {
+  /** Records of the given months, with the revenue the calculations use. */
+  async resolve(companyId: string, months: YearMonth[]): Promise<MonthlyRecordResponse[]> {
     // The current month is opened so its forecast exists before the checklist is visited.
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
     const thisMonth = currentMonth(this.clock.now());
