@@ -1,11 +1,10 @@
 import { SetMetadata, createParamDecorator, type ExecutionContext } from '@nestjs/common';
+import type { CompanyRef } from '../../application/company-ref';
 import type { AuthenticatedRequest } from '../auth/authenticated-request';
 
 export const REQUIRE_COMPANY = 'company:required';
 
-export interface CompanyContext {
-  id: string;
-}
+export type CompanyContext = CompanyRef;
 
 export interface CompanyRequest extends AuthenticatedRequest {
   company?: CompanyContext;

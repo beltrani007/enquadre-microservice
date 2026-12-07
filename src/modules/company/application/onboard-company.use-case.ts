@@ -49,7 +49,7 @@ export class OnboardCompany {
     }
     const settings = { ...DEFAULT_SETTINGS, ...input.settings };
     settings.invoiceDay = resolveInvoiceDay(settings.invoiceMode, input.settings?.invoiceDay);
-    if (await this.companies.findIdByUserId(userId)) {
+    if (await this.companies.findByUserId(userId)) {
       throw new DomainError('conflict', 'already_onboarded');
     }
 

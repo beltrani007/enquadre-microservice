@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../shared/application/clock';
-import { assertMonthOpen } from '../common/company-months';
 import { CompanyMonths } from '../modules/company/application/company-months';
-import { InvoicesService } from '../invoices/invoices.service';
+import { AssertMonthOpen } from '../modules/bookkeeping/application/assert-month-open.use-case';
+import { GetInvoiceChecklist } from '../modules/invoices/application/get-invoice-checklist.use-case';
+import { OpenPatientMonth } from '../modules/invoices/application/open-patient-month.use-case';
+import { currentMonth } from '../shared/domain/time';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import type { FactorR, Warning, YearMonth } from '../tax-engine';
 import { AssessmentService } from './assessment.service';
@@ -28,7 +30,9 @@ export class ClosingService {
     private readonly prisma: PrismaService,
     private readonly months: CompanyMonths,
     private readonly assessments: AssessmentService,
-    private readonly invoices: InvoicesService,
+    private readonly invoices: GetInvoiceChecklist,
+    private readonly openPatientMonth: OpenPatientMonth,
+    private readonly monthOpen: AssertMonthOpen,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -37,12 +41,12 @@ export class ClosingService {
     await this.months.assertInRange(companyId, month, 0);
     const [{ record, assessment }, invoices] = await Promise.all([
       this.assessments.assess(companyId, month),
-      this.invoices.checklist(companyId, month),
+      this.invoices.execute(companyId, month),
     ]);
     const pending = invoices.pendingInvoices + invoices.pendingReceipts;
     return {
       month,
-      closedAt: record.closedAt,
+      closedAt: record.closedAt?.toISOString() ?? null,
       revenue: { cents: record.revenueCents ?? 0, source: record.revenueSource },
       checklist: [
         { key: 'invoices_issued', done: pending === 0, pending },
@@ -59,7 +63,12 @@ export class ClosingService {
    */
   async close(companyId: string, month: YearMonth): Promise<Closing> {
     await this.months.assertInRange(companyId, month, 0);
-    await assertMonthOpen(this.prisma, companyId, month);
+    await this.monthOpen.execute(companyId, month);
+    // The current month is forecast from its active patients: opening it freezes
+    // their fees in the checklist, matching the revenue frozen below.
+    if (month === currentMonth(this.clock.now())) {
+      await this.openPatientMonth.execute(companyId, month);
+    }
     const { record } = await this.assessments.assess(companyId, month);
     const frozen =
       record.revenueSource === 'patients'
