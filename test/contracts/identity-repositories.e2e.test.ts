@@ -1,0 +1,183 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { MagicLinkRepository } from '../../src/modules/identity/application/ports/magic-link.repository';
+import type { SessionRepository } from '../../src/modules/identity/application/ports/session.repository';
+import type { UserRepository } from '../../src/modules/identity/application/ports/user.repository';
+import { PrismaMagicLinkRepository } from '../../src/modules/identity/infrastructure/prisma-magic-link.repository';
+import { PrismaSessionRepository } from '../../src/modules/identity/infrastructure/prisma-session.repository';
+import { PrismaUserRepository } from '../../src/modules/identity/infrastructure/prisma-user.repository';
+import { PrismaTransactionHost } from '../../src/shared/infrastructure/prisma/transaction-host';
+import {
+  InMemoryMagicLinkRepository,
+  InMemorySessionRepository,
+  InMemoryUserRepository,
+} from '../fakes/identity';
+import { uniqueEmail } from '../helpers/database';
+import { createTestApp, type TestApp } from '../helpers/app';
+
+interface Repositories {
+  users: UserRepository;
+  sessions: SessionRepository;
+  links: MagicLinkRepository;
+}
+
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await createTestApp();
+});
+
+afterAll(async () => {
+  await t.app.close();
+});
+
+const implementations: [string, () => Repositories][] = [
+  [
+    'in memory',
+    () => {
+      const users = new InMemoryUserRepository();
+      return {
+        users,
+        sessions: new InMemorySessionRepository(users),
+        links: new InMemoryMagicLinkRepository(),
+      };
+    },
+  ],
+  [
+    'Prisma',
+    () => {
+      const host = t.app.get(PrismaTransactionHost);
+      return {
+        users: new PrismaUserRepository(host),
+        sessions: new PrismaSessionRepository(host),
+        links: new PrismaMagicLinkRepository(host),
+      };
+    },
+  ],
+];
+
+const now = new Date('2026-12-06T12:00:00Z');
+const later = (ms: number) => new Date(now.getTime() + ms);
+
+describe.each(implementations)('identity repositories contract: %s', (_, make) => {
+  it('creates a user once per e-mail and finds it by id', async () => {
+    const { users } = make();
+    const email = uniqueEmail();
+    const created = await users.findOrCreate(email);
+
+    expect(await users.findOrCreate(email)).toEqual(created);
+    expect(created).toMatchObject({
+      email,
+      totpSecretEncrypted: null,
+      totpEnabledAt: null,
+      totpLastUsedStep: null,
+      recoveryCodeHashes: [],
+    });
+    expect(await users.findById(created.id)).toEqual(created);
+    expect(await users.findById(randomUUID())).toBeNull();
+    expect(await users.profile(created.id)).toEqual({
+      email,
+      totpEnabled: false,
+      hasCompany: false,
+    });
+  });
+
+  it('enables TOTP, accepts each step once and only moving forward', async () => {
+    const { users } = make();
+    const user = await users.findOrCreate(uniqueEmail());
+    await users.startTotpSetup(user.id, 'sealed-secret');
+    await users.enableTotp(user.id, {
+      enabledAt: now,
+      lastUsedStep: 100,
+      recoveryCodeHashes: ['a', 'b'],
+    });
+
+    expect(await users.findById(user.id)).toMatchObject({
+      totpSecretEncrypted: 'sealed-secret',
+      totpEnabledAt: now,
+      totpLastUsedStep: 100,
+      recoveryCodeHashes: ['a', 'b'],
+    });
+    expect(await users.spendTotpStep(user.id, 100)).toBe(false);
+    expect(await users.spendTotpStep(user.id, 99)).toBe(false);
+    expect(await users.spendTotpStep(user.id, 101)).toBe(true);
+    expect(await users.spendTotpStep(user.id, 101)).toBe(false);
+  });
+
+  it('spends each recovery code once and disables TOTP', async () => {
+    const { users } = make();
+    const user = await users.findOrCreate(uniqueEmail());
+    await users.startTotpSetup(user.id, 'sealed-secret');
+    await users.enableTotp(user.id, {
+      enabledAt: now,
+      lastUsedStep: 1,
+      recoveryCodeHashes: ['a', 'b'],
+    });
+
+    expect(await users.spendRecoveryCode(user.id, 'a')).toBe(true);
+    expect(await users.spendRecoveryCode(user.id, 'a')).toBe(false);
+    expect((await users.findById(user.id))?.recoveryCodeHashes).toEqual(['b']);
+
+    await users.disableTotp(user.id);
+    expect(await users.findById(user.id)).toMatchObject({
+      totpSecretEncrypted: null,
+      totpEnabledAt: null,
+      totpLastUsedStep: null,
+      recoveryCodeHashes: [],
+    });
+  });
+
+  it('stores sessions by token hash, renews them, counts MFA failures and deletes them', async () => {
+    const { users, sessions } = make();
+    const email = uniqueEmail();
+    const user = await users.findOrCreate(email);
+    const tokenHash = `hash-${randomUUID()}`;
+    await sessions.create({
+      userId: user.id,
+      tokenHash,
+      mfaPending: true,
+      expiresAt: later(1000),
+      lastUsedAt: now,
+      userAgent: 'test',
+    });
+
+    const found = await sessions.findByTokenHash(tokenHash);
+    expect(found).toEqual({
+      id: expect.any(String),
+      userId: user.id,
+      email,
+      mfaPending: true,
+      expiresAt: later(1000),
+      lastUsedAt: now,
+    });
+    const id = found!.id;
+
+    await sessions.renew(id, later(10), later(2000));
+    await sessions.completeMfa(id);
+    expect(await sessions.findByTokenHash(tokenHash)).toMatchObject({
+      mfaPending: false,
+      lastUsedAt: later(10),
+      expiresAt: later(2000),
+    });
+    expect(await sessions.recordMfaFailure(id)).toBe(1);
+    expect(await sessions.recordMfaFailure(id)).toBe(2);
+
+    await sessions.delete(id);
+    await sessions.delete(id);
+    expect(await sessions.findByTokenHash(tokenHash)).toBeNull();
+  });
+
+  it('consumes a magic link once and never after it expires', async () => {
+    const { links } = make();
+    const email = uniqueEmail();
+    const fresh = `hash-${randomUUID()}`;
+    const old = `hash-${randomUUID()}`;
+    await links.save({ email, tokenHash: fresh, expiresAt: later(1000) });
+    await links.save({ email, tokenHash: old, expiresAt: later(1000) });
+
+    expect(await links.consume(fresh, now)).toBe(email);
+    expect(await links.consume(fresh, now)).toBeNull();
+    expect(await links.consume(old, later(1000))).toBeNull();
+    expect(await links.consume(`hash-${randomUUID()}`, now)).toBeNull();
+  });
+});
