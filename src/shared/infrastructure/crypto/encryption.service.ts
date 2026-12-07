@@ -1,3 +1,4 @@
+import type { Cipher } from '../../application/cipher';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const ALGORITHM = 'aes-256-gcm';
@@ -38,7 +39,7 @@ export function parseEncryptionKeys(value: string): Map<number, Buffer> {
  * `v<key version>.<nonce>.<ciphertext + tag>`, base64url. The context (e.g.
  * `patient.nickname`) is authenticated, so a value cannot be moved between fields.
  */
-export class EncryptionService {
+export class EncryptionService implements Cipher {
   private readonly currentVersion: number;
 
   constructor(private readonly keys: ReadonlyMap<number, Buffer>) {
