@@ -3,7 +3,6 @@ import { APP_GUARD } from '@nestjs/core';
 import { BookkeepingModule } from '../bookkeeping/bookkeeping.module';
 import { ImportHistory } from '../bookkeeping/application/import-history.use-case';
 import { IdentityModule } from '../identity/identity.module';
-import { CompanyMonths } from './application/company-months';
 import { FindCompanyOfUser } from './application/find-company-of-user.use-case';
 import { GetCompany } from './application/get-company.use-case';
 import { OnboardCompany } from './application/onboard-company.use-case';
@@ -14,7 +13,7 @@ import { PrismaCompanyRepository } from './infrastructure/prisma-company.reposit
 import { CompanyAccessGuard } from './presentation/company-access.guard';
 import { CompanyController } from './presentation/company.controller';
 
-/** The user's company: onboarding, settings and which months a screen may touch. */
+/** The user's company: onboarding and settings. */
 @Module({
   imports: [IdentityModule, BookkeepingModule],
   controllers: [CompanyController],
@@ -23,13 +22,12 @@ import { CompanyController } from './presentation/company.controller';
     GetCompany,
     UpdateCompanySettings,
     FindCompanyOfUser,
-    CompanyMonths,
     { provide: COMPANY_REPOSITORY, useClass: PrismaCompanyRepository },
     // The onboarding history goes to the bookkeeping, which owns the monthly records.
     { provide: HISTORY_IMPORTER, useExisting: ImportHistory },
     // Registered after the identity module's SessionGuard, so it runs after it.
     { provide: APP_GUARD, useClass: CompanyAccessGuard },
   ],
-  exports: [GetCompany, CompanyMonths],
+  exports: [GetCompany],
 })
 export class CompanyModule {}

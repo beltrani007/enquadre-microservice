@@ -1,6 +1,6 @@
 /** Seeds the tax tables: `pnpm db:seed` after `pnpm build`, and on every deploy. */
-import { loadEnv } from '../shared/infrastructure/config/env';
-import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
+import { loadEnv } from '../config/env';
+import { PrismaService } from '../prisma/prisma.service';
 import { seedTaxTables } from './seed-tax-tables';
 
 async function main(): Promise<void> {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { AcceptTerms } from '../../../src/modules/identity/application/accept-terms.use-case';
-import { CompanyMonths } from '../../../src/modules/company/application/company-months';
 import { FindCompanyOfUser } from '../../../src/modules/company/application/find-company-of-user.use-case';
 import { GetCompany } from '../../../src/modules/company/application/get-company.use-case';
 import { OnboardCompany } from '../../../src/modules/company/application/onboard-company.use-case';
@@ -27,7 +26,6 @@ function company() {
     get: new GetCompany(companies),
     update: new UpdateCompanySettings(companies),
     findOfUser: new FindCompanyOfUser(companies),
-    months: new CompanyMonths(companies, clock),
   };
 }
 
@@ -154,22 +152,5 @@ describe('FindCompanyOfUser', () => {
       activityStartMonth: '2024-03',
     });
     expect(await c.findOfUser.execute(other.id)).toBeNull();
-  });
-});
-
-describe('CompanyMonths', () => {
-  it('allows months from the activity start to the given months after the current one', async () => {
-    const { c, company: created } = await onboarded();
-
-    await expect(c.months.assertInRange(created.id, '2024-03', 0)).resolves.toEqual(created);
-    await expect(c.months.assertInRange(created.id, '2027-01', 1)).resolves.toEqual(created);
-    await expect(c.months.assertInRange(created.id, '2027-01', 0)).rejects.toEqual(
-      new DomainError('invalid', 'month_out_of_range', {
-        allowed: { from: '2024-03', to: '2026-12' },
-      }),
-    );
-    await expect(c.months.assertInRange(created.id, '2024-02', 1)).rejects.toBeInstanceOf(
-      DomainError,
-    );
   });
 });

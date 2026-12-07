@@ -1,7 +1,7 @@
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Public } from '../shared/presentation/auth/auth.decorators';
-import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
+import { Public } from './auth/auth.decorators';
+import { DATABASE_PROBE, type DatabaseProbe } from '../application/database-probe';
 
 interface HealthStatus {
   status: 'ok';
@@ -11,7 +11,7 @@ interface HealthStatus {
 @Public()
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DATABASE_PROBE) private readonly probe: DatabaseProbe) {}
 
   /**
    * Deliberately does not touch the database: the uptime monitor that keeps the
@@ -28,7 +28,7 @@ export class HealthController {
   @ApiOperation({ summary: 'The API can reach the database' })
   async database(): Promise<HealthStatus> {
     try {
-      await this.prisma.$queryRaw`SELECT 1`;
+      await this.probe.ping();
       return { status: 'ok' };
     } catch {
       throw new ServiceUnavailableException({ status: 'error', reason: 'database_unavailable' });
