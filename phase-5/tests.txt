@@ -1,0 +1,19 @@
+ ✓ test/pro-labore.e2e.test.ts > pró-labore (PRD RF-05 and RF-06) > shows the minimum pró-labore of December 2026 and its cost
+ ✓ test/closing.e2e.test.ts > closing the month > shows what is left to do and the Fator R of next month
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > reproduces the numbers of the December 2026 screen
+ ✓ test/closing.e2e.test.ts > closing the month > ticks the checklist as invoices are issued and the pró-labore is paid
+ ✓ test/pro-labore.e2e.test.ts > pró-labore (PRD RF-05 and RF-06) > records the payment, marks the deadline as done and audits the calculation
+ ✓ test/pro-labore.e2e.test.ts > pró-labore (PRD RF-05 and RF-06) > accepts another amount and warns when it is below the minimum
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > lists the overdue deadlines and the next 30 days, and counts the tasks of the month
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > shows the revenue and pró-labore of each month of the year for the chart
+ ✓ test/closing.e2e.test.ts > closing the month > closes the month, freezing the forecast revenue and blocking edits
+ ✓ test/closing.e2e.test.ts > closing the month > only closes months that have started
+ ✓ test/pro-labore.e2e.test.ts > pró-labore (PRD RF-05 and RF-06) > keeps one audit per payment when the payment is corrected
+ ✓ test/pro-labore.e2e.test.ts > pró-labore (PRD RF-05 and RF-06) > rejects invalid amounts and future months
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > uses the reported revenue and pró-labore and warns when the pró-labore is too low
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > warns about a high revenue month (RF-08)
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > warns about an incomplete history when months are missing
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > rejects months before the activity start or after next month
+ ✓ test/dashboard.e2e.test.ts > dashboard (PRD RF-03 to RF-08) > requires a session and a company
+ Test Files  3 passed (3)
+      Tests  17 passed (17)

@@ -1,0 +1,26 @@
+## GET /v1/dashboard/2026-12 (onboarding com o histórico do canvas, 2 pacientes: 16 e 12 sessões de R$ 400)
+receita do mês     R$ 11.200,00 (patients)
+Fator R / anexo    28.0% · Anexo III
+DAS estimado       R$ 672,00  · no Anexo V R$ 1.736,00 · economia R$ 1.064,00
+pró-labore mínimo  R$ 3.140,00 → Fator R de 2027-01: 28.0%
+tarefas do mês     0 de 5
+atrasados          pro_labore 2026-12-05
+próximos 30 dias   darf_inss_irrf 2026-12-18, das 2026-12-21, dctfweb 2026-12-31, invoices 2026-12-31, pro_labore 2027-01-05
+avisos (RF-08)     []
+
+## GET /v1/pro-labore/2026-12
+bruto R$ 3.140,00 · INSS R$ 345,40 · IRRF R$ 0,00 (redutor R$ 7,80) · líquido R$ 2.794,60 · DARF R$ 345,40 · vence 2026-12-05
+
+## POST /v1/pro-labore/2026-12/payment  →  HTTP/1.1 200
+tarefas 1 de 5 · pró-labore R$ 3.140,00 (reported) · atrasados: 0
+
+## GET /v1/closing/2026-12
+· invoices_issued (faltam 2)
+✓ pro_labore_paid
+Fator R projetado de 2027-01: 28.0% · Anexo III
+
+## POST /v1/closing/2026-12  →  HTTP/1.1 200
+fechado em 2026-12-07T03:34:50.460Z · receita congelada R$ 11.200,00 (patients)
+
+## PUT /v1/monthly-records/2026-12 depois do fechamento
+HTTP/1.1 409 {"statusCode":409,"code":"month_closed"}
