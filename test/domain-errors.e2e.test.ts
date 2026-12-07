@@ -1,7 +1,7 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Public } from '../src/auth/auth.decorators';
+import { Public } from '../src/shared/presentation/auth/auth.decorators';
 import { DomainError, type DomainErrorKind } from '../src/shared/domain/domain-error';
 import { createTestApp, type TestApp } from './helpers/app';
 

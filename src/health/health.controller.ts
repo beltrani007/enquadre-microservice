@@ -1,6 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Public } from '../auth/auth.decorators';
+import { Public } from '../shared/presentation/auth/auth.decorators';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 
 interface HealthStatus {

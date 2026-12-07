@@ -7,7 +7,7 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
-import type { AuthenticatedRequest } from '../auth/auth.types';
+import type { AuthenticatedRequest } from '../shared/presentation/auth/authenticated-request';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 
 export interface CompanyContext {

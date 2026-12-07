@@ -7,7 +7,7 @@ import {
   generateTotpSecret,
   matchTotpStep,
   verifyTotp,
-} from './totp';
+} from './rfc6238-totp';
 
 // RFC 6238 appendix B, SHA-1 seed, truncated to 6 digits.
 const RFC_SECRET = base32Encode(Buffer.from('12345678901234567890'));

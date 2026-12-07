@@ -1,10 +1,17 @@
 import { Body, Controller, Delete, HttpCode, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
-import { AllowMfaPending, ApiSession, CurrentAuth } from './auth.decorators';
-import type { AuthContext } from './auth.types';
-import { TotpService } from './totp.service';
+import type { AuthContext } from '../../../shared/application/auth-context';
+import {
+  AllowMfaPending,
+  ApiSession,
+  CurrentAuth,
+} from '../../../shared/presentation/auth/auth.decorators';
+import { ApiZodBody, ZodValidationPipe } from '../../../shared/presentation/zod';
+import { DisableTotp } from '../application/disable-totp.use-case';
+import { EnableTotp } from '../application/enable-totp.use-case';
+import { SetupTotp } from '../application/setup-totp.use-case';
+import { VerifyTotpLogin } from '../application/verify-totp-login.use-case';
 
 /** A 6-digit TOTP code or a recovery code (XXXXX-XXXXX). */
 const codeSchema = z.object({ code: z.string().trim().min(6).max(16) });
@@ -14,12 +21,17 @@ type CodeBody = z.infer<typeof codeSchema>;
 @ApiSession()
 @Controller('auth/totp')
 export class TotpController {
-  constructor(private readonly totp: TotpService) {}
+  constructor(
+    private readonly setupTotp: SetupTotp,
+    private readonly enableTotp: EnableTotp,
+    private readonly verifyLogin: VerifyTotpLogin,
+    private readonly disableTotp: DisableTotp,
+  ) {}
 
   @Post('setup')
   @HttpCode(200)
   setup(@CurrentAuth() auth: AuthContext) {
-    return this.totp.setup(auth);
+    return this.setupTotp.execute(auth.userId);
   }
 
   @Post('enable')
@@ -29,7 +41,7 @@ export class TotpController {
     @CurrentAuth() auth: AuthContext,
     @Body(new ZodValidationPipe(codeSchema)) body: CodeBody,
   ) {
-    return this.totp.enable(auth, body.code);
+    return this.enableTotp.execute(auth.userId, body.code);
   }
 
   @AllowMfaPending()
@@ -40,7 +52,7 @@ export class TotpController {
     @CurrentAuth() auth: AuthContext,
     @Body(new ZodValidationPipe(codeSchema)) body: CodeBody,
   ): Promise<{ status: 'ok' }> {
-    await this.totp.verifyLogin(auth, body.code);
+    await this.verifyLogin.execute(auth, body.code);
     return { status: 'ok' };
   }
 
@@ -51,6 +63,6 @@ export class TotpController {
     @CurrentAuth() auth: AuthContext,
     @Body(new ZodValidationPipe(codeSchema)) body: CodeBody,
   ): Promise<void> {
-    await this.totp.disable(auth, body.code);
+    await this.disableTotp.execute(auth.userId, body.code);
   }
 }

@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generateTotp } from '../src/auth/totp';
+import { generateTotp } from '../src/modules/identity/infrastructure/rfc6238-totp';
 import { uniqueEmail } from './helpers/database';
 import { createTestApp, login, type TestApp } from './helpers/app';
 
