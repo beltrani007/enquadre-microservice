@@ -81,8 +81,8 @@ describe.each(implementations)('company and patient repositories contract: %s', 
       ...settings,
     });
     expect(await companies.findById(created.id)).toEqual(created);
-    expect(await companies.findIdByUserId(userId)).toBe(created.id);
-    expect(await companies.findIdByUserId(await newUserId())).toBeNull();
+    expect(await companies.findByUserId(userId)).toEqual(created);
+    expect(await companies.findByUserId(await newUserId())).toBeNull();
     expect(await companies.update(created.id, { tradeName: 'Novo', invoiceDay: null })).toEqual({
       ...created,
       tradeName: 'Novo',

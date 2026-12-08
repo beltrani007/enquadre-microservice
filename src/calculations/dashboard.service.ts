@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../shared/application/clock';
-import { monthRange } from '../common/company-months';
+import { monthRange } from '../shared/domain/months';
 import { today } from '../shared/domain/time';
 import { CompanyMonths } from '../modules/company/application/company-months';
 import { DeadlinesService, type DeadlineItem } from '../deadlines/deadlines.service';
-import { MonthlyRecordsService } from '../monthly-records/monthly-records.service';
+import { ResolveMonthlyRecords } from '../modules/bookkeeping/application/resolve-monthly-records.use-case';
+import { activityStartMonth } from '../modules/company/domain/company';
 import {
   addDays,
   type DasEstimate,
@@ -45,7 +46,7 @@ export class DashboardService {
   constructor(
     private readonly months: CompanyMonths,
     private readonly assessments: AssessmentService,
-    private readonly records: MonthlyRecordsService,
+    private readonly records: ResolveMonthlyRecords,
     private readonly deadlines: DeadlinesService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -59,7 +60,10 @@ export class DashboardService {
     const [ofMonth, tracked, series] = await Promise.all([
       this.deadlines.dueIn(company, [month], day),
       this.deadlines.tracked(company, day, UPCOMING_DAYS),
-      this.records.resolve(companyId, monthRange(`${year}-01`, `${year}-12`)),
+      this.records.execute(
+        { id: companyId, activityStartMonth: activityStartMonth(company) },
+        monthRange(`${year}-01`, `${year}-12`),
+      ),
     ]);
     const horizon = addDays(day, UPCOMING_DAYS);
 
@@ -72,7 +76,7 @@ export class DashboardService {
       proLabore: {
         amountCents: assessment.evaluatedProLabore.amountCents,
         source: assessment.evaluatedProLabore.source,
-        paidAt: record.proLaborePaidAt,
+        paidAt: record.proLaborePaidAt?.toISOString() ?? null,
       },
       projectedFactorR: assessment.projectedFactorR,
       warnings: assessment.warnings,
