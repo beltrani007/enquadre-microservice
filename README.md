@@ -30,16 +30,31 @@ O frontend (PWA) fica em outro repositório e consome esta API pelo OpenAPI.
 
 ## Arquitetura
 
-Monólito modular: um processo NestJS com módulos separados e um **motor fiscal em TypeScript puro**, que não depende de NestJS, Prisma nem I/O. O motor recebe dados, devolve resultados com a memória de cálculo e é coberto pelos casos de teste CT-01 a CT-11 da PRD.
+Monólito modular em Clean Architecture: um processo NestJS com um módulo por contexto de negócio e um **motor fiscal em TypeScript puro**, que não depende de NestJS, Prisma nem I/O. O motor recebe dados, devolve resultados com a memória de cálculo e é coberto pelos casos de teste CT-01 a CT-11 da PRD.
 
 ```
 src/
-  tax-engine/     funções puras + tabelas fiscais versionadas por vigência
-  auth/  company/  monthly-records/  patients/  invoices/
-  dashboard/  deadlines/  calendar/  reminders/  privacy/
-  common/         cripto, config, guard da empresa, erros
-prisma/           schema, migrations, seed das tabelas fiscais
+  tax-engine/        funções puras + tabelas fiscais versionadas por vigência
+  shared/            DomainError, portas comuns (Clock, Cipher, UnitOfWork...), Prisma, cripto, config, e-mail
+  modules/
+    identity/        magic link, sessões, TOTP
+    company/         onboarding e ajustes
+    patients/        cadastro por apelido cifrado
+    invoices/        checklist de notas do mês
+    bookkeeping/     histórico mensal, previsão de receita, mês fechado
+    deadlines/       prazos gerados por regra e o que já foi feito
+    calculations/    painel, pró-labore com auditoria, fechamento
+prisma/              schema e migrations
 ```
+
+Cada módulo tem quatro camadas, com dependências apontando para dentro:
+
+- **`domain/`:** regras puras;
+- **`application/`:** um caso de uso por classe e as portas que ele usa;
+- **`infrastructure/`:** repositórios Prisma e adaptadores;
+- **`presentation/`:** controllers, schemas zod e presenters.
+
+Um módulo só usa outro pela camada `application/`, e o grafo entre módulos não tem ciclos. Uma regra de lint (`eslint.architecture.mjs`) barra importações fora dessas regras. Detalhes em [`docs/plano-reescrita.md`](docs/plano-reescrita.md).
 
 O código (identificadores, rotas, comentários, testes e mensagens de commit) é escrito em inglês. Termos fiscais brasileiros sem tradução direta ficam como nomes de domínio: `factorR`, `proLabore`, `das`, `inss`, `irrf`, `annexIII`.
 

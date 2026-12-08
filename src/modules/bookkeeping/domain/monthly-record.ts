@@ -118,3 +118,27 @@ export function historyMonths(current: YearMonth, from?: YearMonth, to?: YearMon
   }
   return months;
 }
+
+export function proLaborePaidChanges(
+  amountCents: number,
+  paidAt: Date,
+): Pick<MonthlyRecord, 'proLaboreCents' | 'proLaborePaidAt'> {
+  return { proLaboreCents: amountCents, proLaborePaidAt: paidAt };
+}
+
+/**
+ * Closes the month. A revenue still forecast from the patients is frozen, so
+ * later edits to the checklist cannot change it.
+ */
+export function closingChanges(
+  record: Pick<MonthlyRecord, 'closedAt'> | null,
+  resolved: Pick<ResolvedMonth, 'revenueCents' | 'revenueSource'>,
+  closedAt: Date,
+): Partial<Pick<MonthlyRecord, 'revenueCents' | 'revenueSource' | 'closedAt'>> {
+  assertOpen(record);
+  const frozen =
+    resolved.revenueSource === 'patients'
+      ? { revenueCents: resolved.revenueCents, revenueSource: 'patients' as const }
+      : {};
+  return { ...frozen, closedAt };
+}

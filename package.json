@@ -21,8 +21,8 @@
     "test:watch": "vitest",
     "db:up": "docker compose up -d --wait postgres",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "node --env-file-if-exists=.env dist/tax-tables/seed.cli.js",
-    "db:deploy": "prisma migrate deploy && node dist/tax-tables/seed.cli.js",
+    "db:seed": "node --env-file-if-exists=.env dist/shared/infrastructure/tax-tables/seed.cli.js",
+    "db:deploy": "prisma migrate deploy && node dist/shared/infrastructure/tax-tables/seed.cli.js",
     "test:cov": "vitest run --coverage",
     "db:validate": "prisma validate",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm db:validate && pnpm test:cov && pnpm build"

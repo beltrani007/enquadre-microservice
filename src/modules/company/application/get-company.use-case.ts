@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DomainError } from '../../../shared/domain/domain-error';
 import type { Company } from '../domain/company';
+export type { Company };
+
 import { COMPANY_REPOSITORY, type CompanyRepository } from './ports/company.repository';
 
 @Injectable()
