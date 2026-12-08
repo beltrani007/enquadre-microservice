@@ -5,7 +5,11 @@ import { ApiSession } from '../shared/presentation/auth/auth.decorators';
 import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
 import { centsSchema, monthSchema } from '../shared/presentation/schemas';
 import { ApiZodBody, ZodValidationPipe } from '../shared/presentation/zod';
-import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
+import {
+  CurrentCompany,
+  RequireCompany,
+  type CompanyContext,
+} from '../shared/presentation/company/company-context';
 import { MonthlyRecordsService } from './monthly-records.service';
 
 const rangeSchema = z.object({ from: monthSchema.optional(), to: monthSchema.optional() });

@@ -1,0 +1,144 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { CompanyRepository } from '../../src/modules/company/application/ports/company.repository';
+import { PrismaCompanyRepository } from '../../src/modules/company/infrastructure/prisma-company.repository';
+import type { PatientRepository } from '../../src/modules/patients/application/ports/patient.repository';
+import { PrismaPatientRepository } from '../../src/modules/patients/infrastructure/prisma-patient.repository';
+import { CIPHER, type Cipher } from '../../src/shared/application/cipher';
+import { PrismaTransactionHost } from '../../src/shared/infrastructure/prisma/transaction-host';
+import { InMemoryCompanyRepository } from '../fakes/company';
+import { InMemoryPatientRepository } from '../fakes/patients';
+import { uniqueEmail } from '../helpers/database';
+import { createTestApp, type TestApp } from '../helpers/app';
+
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await createTestApp();
+});
+
+afterAll(async () => {
+  await t.app.close();
+});
+
+const implementations: [
+  string,
+  () => { companies: CompanyRepository; patients: PatientRepository },
+][] = [
+  [
+    'in memory',
+    () => ({
+      companies: new InMemoryCompanyRepository(),
+      patients: new InMemoryPatientRepository(),
+    }),
+  ],
+  [
+    'Prisma',
+    () => {
+      const host = t.app.get(PrismaTransactionHost);
+      return {
+        companies: new PrismaCompanyRepository(host),
+        patients: new PrismaPatientRepository(host, t.app.get<Cipher>(CIPHER)),
+      };
+    },
+  ],
+];
+
+const settings = {
+  factorRTarget: 0.29,
+  includeCppInPayroll: true,
+  proLaboreDay: 10,
+  invoiceMode: 'fixed_day' as const,
+  invoiceDay: 15,
+  irrfDependents: 2,
+  emailReminders: false,
+};
+
+async function newUserId(): Promise<string> {
+  const user = await t.prisma.user.create({ data: { email: uniqueEmail() } });
+  return user.id;
+}
+
+describe.each(implementations)('company and patient repositories contract: %s', (name, make) => {
+  it('creates, finds and updates a company', async () => {
+    const { companies } = make();
+    const userId = await newUserId();
+    const createdAt = new Date('2026-12-06T12:00:00Z');
+
+    const created = await companies.create({
+      userId,
+      tradeName: 'Consultório',
+      activityStart: '2024-03-01',
+      createdAt,
+      ...settings,
+    });
+
+    expect(created).toEqual({
+      id: expect.any(String),
+      userId,
+      tradeName: 'Consultório',
+      activityStart: '2024-03-01',
+      createdAt,
+      ...settings,
+    });
+    expect(await companies.findById(created.id)).toEqual(created);
+    expect(await companies.findIdByUserId(userId)).toBe(created.id);
+    expect(await companies.findIdByUserId(await newUserId())).toBeNull();
+    expect(await companies.update(created.id, { tradeName: 'Novo', invoiceDay: null })).toEqual({
+      ...created,
+      tradeName: 'Novo',
+      invoiceDay: null,
+    });
+  });
+
+  it('keeps patients per company and updates them', async () => {
+    const { companies, patients } = make();
+    const company = await companies.create({
+      userId: await newUserId(),
+      tradeName: 'Consultório',
+      activityStart: '2024-03-01',
+      createdAt: new Date(),
+      ...settings,
+    });
+    const other = await companies.create({
+      userId: await newUserId(),
+      tradeName: 'Outro',
+      activityStart: '2024-03-01',
+      createdAt: new Date(),
+      ...settings,
+    });
+    const patient = await patients.create({
+      companyId: company.id,
+      nickname: 'Ana',
+      sessionFeeCents: 20_000,
+      defaultSessionsPerMonth: 4,
+      documentType: 'nfse_receipt',
+    });
+
+    expect(patient).toEqual({
+      id: expect.any(String),
+      companyId: company.id,
+      nickname: 'Ana',
+      sessionFeeCents: 20_000,
+      defaultSessionsPerMonth: 4,
+      documentType: 'nfse_receipt',
+      status: 'active',
+    });
+    expect(await patients.list(company.id)).toEqual([patient]);
+    expect(await patients.list(company.id, ['paused'])).toEqual([]);
+    expect(await patients.list(other.id)).toEqual([]);
+    expect(await patients.update(other.id, patient.id, { status: 'archived' })).toBeNull();
+    expect(
+      await patients.update(company.id, patient.id, { status: 'paused', nickname: 'A.' }),
+    ).toEqual({
+      ...patient,
+      status: 'paused',
+      nickname: 'A.',
+    });
+
+    if (name === 'Prisma') {
+      const row = await t.prisma.patient.findUniqueOrThrow({ where: { id: patient.id } });
+      expect(row.nicknameEncrypted).not.toContain('A.');
+      expect(row.nicknameEncrypted).toMatch(/^v\d+\./);
+    }
+  });
+});

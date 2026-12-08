@@ -22,5 +22,7 @@ export interface UserRepository {
   spendTotpStep(id: string, step: number): Promise<boolean>;
   /** Removes an unused recovery code; false when it was not there (or was just spent). */
   spendRecoveryCode(id: string, hash: string): Promise<boolean>;
+  /** Records the version of the terms of use the user accepted, and when. */
+  acceptTerms(id: string, version: string, acceptedAt: Date): Promise<void>;
   disableTotp(id: string): Promise<void>;
 }

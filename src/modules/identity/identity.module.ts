@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ENV } from '../../shared/infrastructure/config/config.module';
 import type { Env } from '../../shared/infrastructure/config/env';
+import { AcceptTerms } from './application/accept-terms.use-case';
 import { AuthenticateSession } from './application/authenticate-session.use-case';
 import { DisableTotp } from './application/disable-totp.use-case';
 import { EnableTotp } from './application/enable-totp.use-case';
@@ -32,6 +33,7 @@ import { TotpController } from './presentation/totp.controller';
 @Module({
   controllers: [AuthController, TotpController],
   providers: [
+    AcceptTerms,
     RequestMagicLink,
     VerifyMagicLink,
     AuthenticateSession,
@@ -62,5 +64,6 @@ import { TotpController } from './presentation/totp.controller';
     },
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
+  exports: [AcceptTerms],
 })
 export class IdentityModule {}
