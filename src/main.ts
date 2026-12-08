@@ -2,8 +2,8 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
-import { ENV } from './config/config.module';
-import type { Env } from './config/env';
+import { ENV } from './shared/infrastructure/config/config.module';
+import type { Env } from './shared/infrastructure/config/env';
 import { configureApp } from './configure-app';
 
 async function bootstrap(): Promise<void> {

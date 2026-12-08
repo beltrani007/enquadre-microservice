@@ -1,15 +1,15 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
+import { CLOCK, type Clock } from '../shared/application/clock';
 import {
   activityStartMonth,
   assertMonthInRange,
   assertMonthOpen,
   monthRange,
 } from '../common/company-months';
-import { currentMonth } from '../common/time';
+import { currentMonth } from '../shared/domain/time';
 import type { MonthlyRecord } from '../generated/prisma/client';
 import { PatientMonthsService } from '../invoices/patient-months.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import { addMonths, compareYearMonths, type YearMonth } from '../tax-engine';
 
 export const MAX_RANGE_MONTHS = 36;

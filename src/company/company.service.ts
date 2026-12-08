@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
-import { currentMonth } from '../common/time';
+import { CLOCK, type Clock } from '../shared/application/clock';
+import { currentMonth } from '../shared/domain/time';
 import type { Company } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import type { OnboardingInput, SettingsInput } from './company.schemas';
 
 export interface CompanyResponse {

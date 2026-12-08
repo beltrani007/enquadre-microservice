@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import type { PrismaService } from '../prisma/prisma.service';
+import type { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import { addMonths, compareYearMonths, type YearMonth } from '../tax-engine';
 
 /**

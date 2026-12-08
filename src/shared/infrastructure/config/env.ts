@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseEncryptionKeys } from '../common/crypto/encryption.service';
+import { parseEncryptionKeys } from '../crypto/encryption.service';
 
 /**
  * Environment variables, validated at startup. A missing or invalid variable

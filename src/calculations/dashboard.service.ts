@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
+import { CLOCK, type Clock } from '../shared/application/clock';
 import { monthRange } from '../common/company-months';
-import { today } from '../common/time';
+import { today } from '../shared/domain/time';
 import { CompanyMonthsService } from '../company/company-months.service';
 import { DeadlinesService, type DeadlineItem } from '../deadlines/deadlines.service';
 import { MonthlyRecordsService } from '../monthly-records/monthly-records.service';

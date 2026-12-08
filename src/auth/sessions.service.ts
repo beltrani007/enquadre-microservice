@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock } from '../common/clock';
-import { generateToken, hashToken } from '../common/crypto/tokens';
-import { PrismaService } from '../prisma/prisma.service';
+import { CLOCK, type Clock } from '../shared/application/clock';
+import { generateToken, hashToken } from '../shared/infrastructure/crypto/tokens';
+import { PrismaService } from '../shared/infrastructure/prisma/prisma.service';
 import type { AuthContext } from './auth.types';
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
