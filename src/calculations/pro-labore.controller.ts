@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { ApiSession } from '../auth/auth.decorators';
+import { ApiSession } from '../shared/presentation/auth/auth.decorators';
 import { MonthParamPipe } from '../shared/presentation/month-param.pipe';
 import { CurrentCompany, RequireCompany, type CompanyContext } from '../company/company.guard';
 import { z } from 'zod';

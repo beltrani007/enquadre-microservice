@@ -1,6 +1,7 @@
 import { RequestMethod, type INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { SESSION_COOKIE, SESSION_SECURITY } from './auth/session-cookie';
+import { SESSION_COOKIE } from './modules/identity/presentation/session-cookie';
+import { SESSION_SECURITY } from './shared/presentation/auth/auth.decorators';
 
 export const API_PREFIX = 'v1';
 

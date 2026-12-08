@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
-import { AuthModule } from './auth/auth.module';
+import { IdentityModule } from './modules/identity/identity.module';
 import { CalculationsModule } from './calculations/calculations.module';
 import { SharedModule } from './shared/shared.module';
 import { CompanyModule } from './company/company.module';
@@ -46,7 +46,7 @@ export function sanitizeLoggedUrl(url: string): string {
     PrismaModule,
     SharedModule,
     MailModule,
-    AuthModule,
+    IdentityModule,
     CompanyModule,
     PatientsModule,
     InvoicesModule,
