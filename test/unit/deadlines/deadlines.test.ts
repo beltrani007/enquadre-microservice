@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GetDueDate } from '../../../src/modules/deadlines/application/get-due-date.use-case';
 import { ListDeadlines } from '../../../src/modules/deadlines/application/list-deadlines.use-case';
+import { ListDeadlinesOfCompanies } from '../../../src/modules/deadlines/application/list-deadlines-of-companies.use-case';
 import { ListTrackedDeadlines } from '../../../src/modules/deadlines/application/list-tracked-deadlines.use-case';
 import { MarkObligationDone } from '../../../src/modules/deadlines/application/mark-obligation-done.use-case';
 import type { DeadlineCompany } from '../../../src/modules/deadlines/domain/deadline';
@@ -77,6 +78,33 @@ describe('ListDeadlines', () => {
       '2026-12-06',
     );
     expect(items.map((i) => i.reference)).toEqual(['2026-12', '2026-12']);
+  });
+});
+
+describe('ListDeadlinesOfCompanies', () => {
+  it('lists each company’s deadlines with its own settings and marks', async () => {
+    const statuses = new InMemoryObligationStatusRepository();
+    const other = { ...company, id: 'company-2', proLaboreDay: 10 };
+    await statuses.markDone(
+      other.id,
+      { type: 'das', reference: '2026-11', dueDate: '2026-12-21' },
+      new Date('2026-12-06T12:00:00Z'),
+    );
+
+    const lists = await new ListDeadlinesOfCompanies(statuses).execute(
+      [company, other],
+      ['2026-12'],
+      '2026-12-06',
+    );
+
+    const status = (id: string, type: string) => lists.get(id)!.find((i) => i.type === type);
+    expect(status(company.id, 'das')).toMatchObject({ status: 'upcoming' });
+    expect(status(other.id, 'das')).toMatchObject({ status: 'done' });
+    expect(status(company.id, 'pro_labore')).toMatchObject({ dueDate: '2026-12-05' });
+    expect(status(other.id, 'pro_labore')).toMatchObject({ dueDate: '2026-12-10' });
+    expect(
+      (await new ListDeadlinesOfCompanies(statuses).execute([], ['2026-12'], '2026-12-06')).size,
+    ).toBe(0);
   });
 });
 

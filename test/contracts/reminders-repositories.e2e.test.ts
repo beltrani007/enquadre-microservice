@@ -40,25 +40,26 @@ const das = { type: 'das' as const, reference: '2026-11', moment: 'day_before' a
 describe.each(implementations)('sent reminder repository contract: %s', (_, make) => {
   it('claims each reminder once per company and moment', async () => {
     const sent = make();
-    const companyId = await newCompanyId();
-    const otherId = await newCompanyId();
+    const a = await newCompanyId();
+    const b = await newCompanyId();
+    const of = (companyId: string, ...keys: (typeof darf | typeof das)[]) =>
+      keys.map((k) => ({ companyId, ...k }));
 
-    expect(await sent.claim(companyId, [darf], at)).toEqual([darf]);
-    expect(await sent.claim(companyId, [darf, das], at)).toEqual([das]);
-    expect(await sent.claim(companyId, [darf, das], at)).toEqual([]);
-    expect(await sent.claim(companyId, [{ ...darf, moment: 'same_day' }], at)).toHaveLength(1);
-    expect(await sent.claim(otherId, [darf], at)).toEqual([darf]);
-    expect(await sent.claim(companyId, [], at)).toEqual([]);
+    expect(await sent.claim(of(a, darf), at)).toEqual(of(a, darf));
+    expect(await sent.claim([...of(a, darf, das), ...of(b, darf)], at)).toEqual(
+      expect.arrayContaining([...of(a, das), ...of(b, darf)]),
+    );
+    expect(await sent.claim([...of(a, darf, das), ...of(b, darf)], at)).toEqual([]);
+    expect(await sent.claim([{ companyId: a, ...darf, moment: 'same_day' }], at)).toHaveLength(1);
+    expect(await sent.claim([], at)).toEqual([]);
   });
 
   it('gives a reminder to only one of two runs at the same time', async () => {
     const sent = make();
     const companyId = await newCompanyId();
+    const keys = [darf, das].map((k) => ({ companyId, ...k }));
 
-    const runs = await Promise.all([
-      sent.claim(companyId, [darf, das], at),
-      sent.claim(companyId, [darf, das], at),
-    ]);
+    const runs = await Promise.all([sent.claim(keys, at), sent.claim(keys, at)]);
 
     expect(runs.flat()).toHaveLength(2);
   });
@@ -66,10 +67,12 @@ describe.each(implementations)('sent reminder repository contract: %s', (_, make
   it('releases reminders so a later run can claim them again', async () => {
     const sent = make();
     const companyId = await newCompanyId();
-    await sent.claim(companyId, [darf, das], at);
+    const keys = [darf, das].map((k) => ({ companyId, ...k }));
+    await sent.claim(keys, at);
 
-    await sent.release(companyId, [darf]);
+    await sent.release([keys[0]!]);
+    await sent.release([]);
 
-    expect(await sent.claim(companyId, [darf, das], at)).toEqual([darf]);
+    expect(await sent.claim(keys, at)).toEqual([keys[0]]);
   });
 });

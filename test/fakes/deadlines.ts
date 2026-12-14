@@ -17,6 +17,23 @@ export class InMemoryObligationStatusRepository implements ObligationStatusRepos
     );
   }
 
+  findDoneOfCompanies(
+    companyIds: readonly string[],
+    refs: readonly ObligationRef[],
+  ): Promise<(ObligationDone & { companyId: string })[]> {
+    const wanted = new Set(companyIds.flatMap((id) => refs.map((r) => key(id, r))));
+    return Promise.resolve(
+      [...this.statuses.entries()]
+        .filter(([k]) => wanted.has(k))
+        .map(([, s]) => ({
+          companyId: s.companyId,
+          type: s.type,
+          reference: s.reference,
+          doneAt: new Date(s.doneAt),
+        })),
+    );
+  }
+
   markDone(
     companyId: string,
     obligation: ObligationRef & { dueDate: IsoDate },

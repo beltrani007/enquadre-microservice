@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ListCompaniesWithEmailReminders } from '../../../src/modules/company/application/list-companies-with-email-reminders.use-case';
 import { DEFAULT_SETTINGS, type Company } from '../../../src/modules/company/domain/company';
-import { ListDeadlines } from '../../../src/modules/deadlines/application/list-deadlines.use-case';
-import { GetUserEmail } from '../../../src/modules/identity/application/get-user-email.use-case';
+import { ListDeadlinesOfCompanies } from '../../../src/modules/deadlines/application/list-deadlines-of-companies.use-case';
+import { GetUserEmails } from '../../../src/modules/identity/application/get-user-emails.use-case';
 import { SendDailyReminders } from '../../../src/modules/reminders/application/send-daily-reminders.use-case';
 import type { Mailer } from '../../../src/shared/application/mailer';
 import { InMemoryMailer } from '../../../src/shared/infrastructure/mail/in-memory.mailer';
@@ -12,12 +12,12 @@ import { FakeClock } from '../../fakes/fake-clock';
 import { InMemoryUserRepository } from '../../fakes/identity';
 import { FailingMailer, InMemorySentReminderRepository } from '../../fakes/reminders';
 
-const config = { apiUrl: 'https://api.example.test', appUrl: 'https://app.example.test' };
+const config = { appUrl: 'https://app.example.test' };
 
 /** 8 a.m. in São Paulo, when the daily job runs. */
 const at = (day: string) => `${day}T11:00:00Z`;
 
-async function job(mailer: Mailer = new InMemoryMailer()) {
+function job(mailer: Mailer = new InMemoryMailer()) {
   const users = new InMemoryUserRepository();
   const companies = new InMemoryCompanyRepository();
   const statuses = new InMemoryObligationStatusRepository();
@@ -47,8 +47,8 @@ async function job(mailer: Mailer = new InMemoryMailer()) {
     addCompany,
     send: new SendDailyReminders(
       new ListCompaniesWithEmailReminders(companies),
-      new GetUserEmail(users),
-      new ListDeadlines(statuses),
+      new GetUserEmails(users),
+      new ListDeadlinesOfCompanies(statuses),
       sent,
       mailer,
       clock,
@@ -59,7 +59,7 @@ async function job(mailer: Mailer = new InMemoryMailer()) {
 
 describe('SendDailyReminders (PRD RF-14)', () => {
   it('e-mails the deadlines due tomorrow, grouped in one message', async () => {
-    const j = await job();
+    const j = job();
     await j.addCompany('ana@example.test');
     j.clock.set(at('2026-12-30'));
 
@@ -79,7 +79,7 @@ describe('SendDailyReminders (PRD RF-14)', () => {
   });
 
   it('e-mails the deadlines due today, apart from the ones due tomorrow', async () => {
-    const j = await job();
+    const j = job();
     await j.addCompany('ana@example.test', { proLaboreDay: 21 });
     j.clock.set(at('2026-12-21'));
 
@@ -92,7 +92,7 @@ describe('SendDailyReminders (PRD RF-14)', () => {
   });
 
   it('uses the singular for a single deadline', async () => {
-    const j = await job();
+    const j = job();
     await j.addCompany('ana@example.test');
     j.clock.set(at('2026-12-17'));
 
@@ -104,7 +104,7 @@ describe('SendDailyReminders (PRD RF-14)', () => {
   });
 
   it('sends each reminder once, even if the job runs twice', async () => {
-    const j = await job();
+    const j = job();
     await j.addCompany('ana@example.test');
     j.clock.set(at('2026-12-17'));
 
@@ -119,7 +119,7 @@ describe('SendDailyReminders (PRD RF-14)', () => {
   });
 
   it('skips deadlines marked as done and days with nothing due', async () => {
-    const j = await job();
+    const j = job();
     const company = await j.addCompany('ana@example.test');
     await j.statuses.markDone(
       company.id,
@@ -134,7 +134,7 @@ describe('SendDailyReminders (PRD RF-14)', () => {
   });
 
   it('leaves out companies that turned the e-mail off', async () => {
-    const j = await job();
+    const j = job();
     await j.addCompany('ana@example.test', { emailReminders: false });
     j.clock.set(at('2026-12-17'));
 
@@ -143,7 +143,7 @@ describe('SendDailyReminders (PRD RF-14)', () => {
 
   it('keeps going when one e-mail fails and tries it again on the next run', async () => {
     const mailer = new FailingMailer(['bia@example.test']);
-    const j = await job(mailer);
+    const j = job(mailer);
     await j.addCompany('bia@example.test');
     await j.addCompany('ana@example.test');
     j.clock.set(at('2026-12-17'));
@@ -154,7 +154,7 @@ describe('SendDailyReminders (PRD RF-14)', () => {
   });
 
   it('never mentions patients, amounts or the trade name', async () => {
-    const j = await job();
+    const j = job();
     await j.addCompany('ana@example.test', { tradeName: 'Consultório Joana' });
     j.clock.set(at('2026-12-30'));
 
