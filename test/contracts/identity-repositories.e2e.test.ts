@@ -127,6 +127,21 @@ describe.each(implementations)('identity repositories contract: %s', (_, make) =
     });
   });
 
+  it('keeps every other code when codes are spent at the same time', async () => {
+    const { users } = make();
+    const user = await users.findOrCreate(uniqueEmail());
+    const codes = Array.from({ length: 10 }, (_, i) => `code-${i}`);
+    await users.startTotpSetup(user.id, 'sealed-secret');
+    await users.enableTotp(user.id, { enabledAt: now, lastUsedStep: 1, recoveryCodeHashes: codes });
+
+    const spent = await Promise.all(
+      codes.slice(0, 8).map((code) => users.spendRecoveryCode(user.id, code)),
+    );
+
+    expect(spent).toEqual(Array(8).fill(true));
+    expect((await users.findById(user.id))?.recoveryCodeHashes).toEqual(['code-8', 'code-9']);
+  });
+
   it('records the accepted terms', async () => {
     const { users } = make();
     const user = await users.findOrCreate(uniqueEmail());
