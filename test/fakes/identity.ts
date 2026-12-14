@@ -189,6 +189,12 @@ export class InMemoryMagicLinkRepository implements MagicLinkRepository {
     return Promise.resolve();
   }
 
+  countCreatedSince(email: string, since: Date): Promise<number> {
+    return Promise.resolve(
+      this.links.filter((l) => l.email === email && l.createdAt > since).length,
+    );
+  }
+
   consume(tokenHash: string, now: Date): Promise<string | null> {
     const link = this.links.find(
       (l) => l.tokenHash === tokenHash && l.usedAt === null && l.expiresAt > now,

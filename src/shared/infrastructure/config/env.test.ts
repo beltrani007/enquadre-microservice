@@ -16,6 +16,9 @@ describe('loadEnv', () => {
       PORT: 3000,
       LOG_LEVEL: 'info',
       MAIL_DRIVER: 'console',
+      RATE_LIMIT_PER_MINUTE: 300,
+      MAGIC_LINKS_PER_HOUR: 5,
+      TRUST_PROXY_HOPS: 0,
     });
   });
 

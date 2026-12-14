@@ -229,13 +229,35 @@ describe.each(implementations)('identity repositories contract: %s', (_, make) =
     expect(await sessions.findByTokenHash(tokenHash)).toBeNull();
   });
 
+  it('counts the links an e-mail asked for since a moment', async () => {
+    const { links } = make();
+    const email = uniqueEmail();
+    const other = uniqueEmail();
+    for (const [address, at] of [
+      [email, later(-2 * 3_600_000)],
+      [email, later(-10)],
+      [email, now],
+      [other, now],
+    ] as const) {
+      await links.save({
+        email: address,
+        tokenHash: `hash-${randomUUID()}`,
+        expiresAt: later(1000),
+        createdAt: at,
+      });
+    }
+
+    expect(await links.countCreatedSince(email, later(-3_600_000))).toBe(2);
+    expect(await links.countCreatedSince(email, now)).toBe(0);
+  });
+
   it('consumes a magic link once and never after it expires', async () => {
     const { links } = make();
     const email = uniqueEmail();
     const fresh = `hash-${randomUUID()}`;
     const old = `hash-${randomUUID()}`;
-    await links.save({ email, tokenHash: fresh, expiresAt: later(1000) });
-    await links.save({ email, tokenHash: old, expiresAt: later(1000) });
+    await links.save({ email, tokenHash: fresh, expiresAt: later(1000), createdAt: now });
+    await links.save({ email, tokenHash: old, expiresAt: later(1000), createdAt: now });
 
     expect(await links.consume(fresh, now)).toBe(email);
     expect(await links.consume(fresh, now)).toBeNull();
