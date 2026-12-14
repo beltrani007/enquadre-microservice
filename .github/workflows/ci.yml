@@ -138,6 +138,7 @@ jobs:
           PORT: '3000'
           LOG_LEVEL: warn
           APP_URL: http://localhost:5173
+          API_URL: http://localhost:3000
           MAIL_DRIVER: console
         run: |
           ENCRYPTION_KEYS="1:$(openssl rand -base64 32)" node dist/main.js > app.log 2>&1 &

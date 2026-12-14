@@ -127,6 +127,23 @@ describe.each(implementations)('identity repositories contract: %s', (_, make) =
     });
   });
 
+  it('finds the e-mails of many users at once', async () => {
+    const { users } = make();
+    const ana = await users.findOrCreate(uniqueEmail());
+    const bia = await users.findOrCreate(uniqueEmail());
+
+    const emails = await users.findEmails([ana.id, bia.id, randomUUID()]);
+
+    expect(emails).toHaveLength(2);
+    expect(emails).toEqual(
+      expect.arrayContaining([
+        { id: ana.id, email: ana.email },
+        { id: bia.id, email: bia.email },
+      ]),
+    );
+    expect(await users.findEmails([])).toEqual([]);
+  });
+
   it('keeps every other code when codes are spent at the same time', async () => {
     const { users } = make();
     const user = await users.findOrCreate(uniqueEmail());

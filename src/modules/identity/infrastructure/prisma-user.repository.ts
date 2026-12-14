@@ -24,6 +24,14 @@ export class PrismaUserRepository implements UserRepository {
     return row ? toUser(row) : null;
   }
 
+  async findEmails(ids: readonly string[]): Promise<{ id: string; email: string }[]> {
+    if (ids.length === 0) return [];
+    return this.host.client.user.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, email: true },
+    });
+  }
+
   async findOrCreate(email: string): Promise<User> {
     return toUser(
       await this.host.client.user.upsert({ where: { email }, create: { email }, update: {} }),

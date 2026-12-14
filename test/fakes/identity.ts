@@ -26,6 +26,15 @@ export class InMemoryUserRepository implements UserRepository {
     return Promise.resolve(user ? structuredClone(user) : null);
   }
 
+  findEmails(ids: readonly string[]): Promise<{ id: string; email: string }[]> {
+    return Promise.resolve(
+      ids.flatMap((id) => {
+        const user = this.users.get(id);
+        return user ? [{ id, email: user.email }] : [];
+      }),
+    );
+  }
+
   findOrCreate(email: string): Promise<User> {
     const found = [...this.users.values()].find((u) => u.email === email);
     if (found) return Promise.resolve(structuredClone(found));
