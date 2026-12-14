@@ -19,6 +19,20 @@ export class PrismaObligationStatusRepository implements ObligationStatusReposit
     });
   }
 
+  async findDoneOfCompanies(
+    companyIds: readonly string[],
+    refs: readonly ObligationRef[],
+  ): Promise<(ObligationDone & { companyId: string })[]> {
+    if (companyIds.length === 0 || refs.length === 0) return [];
+    return this.host.client.obligationStatus.findMany({
+      where: {
+        companyId: { in: [...companyIds] },
+        OR: refs.map((r) => ({ type: r.type, reference: r.reference })),
+      },
+      select: { companyId: true, type: true, reference: true, doneAt: true },
+    });
+  }
+
   async markDone(
     companyId: string,
     obligation: ObligationRef & { dueDate: IsoDate },

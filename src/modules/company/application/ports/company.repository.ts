@@ -16,6 +16,8 @@ export interface CompanyRepository {
   findByUserId(userId: string): Promise<Company | null>;
   create(company: NewCompany): Promise<Company>;
   update(id: string, patch: CompanyUpdate): Promise<Company>;
+  /** Companies that want the daily reminder e-mail. */
+  findWithEmailReminders(): Promise<Company[]>;
   findByCalendarTokenHash(hash: string): Promise<Company | null>;
   /** The encrypted calendar token, or null before the user creates a link. */
   findCalendarToken(id: string): Promise<string | null>;

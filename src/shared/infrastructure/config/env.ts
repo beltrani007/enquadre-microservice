@@ -26,6 +26,8 @@ export const envSchema = z
       }
     }),
     /** `console` prints e-mails (development); `memory` keeps them for tests. */
+    /** Shared with the scheduler that calls the daily jobs; the jobs refuse every call without it. */
+    JOBS_SECRET: z.string().min(32).optional(),
     MAIL_DRIVER: z.enum(['console', 'memory']).default('console'),
     MAIL_FROM: z.string().min(3).default('PSIEnquadre <no-reply@localhost>'),
   })

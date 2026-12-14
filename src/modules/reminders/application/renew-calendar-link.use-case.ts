@@ -9,7 +9,7 @@ import { REMINDERS_CONFIG, type RemindersConfig } from './reminders-config';
 export class RenewCalendarLink {
   constructor(
     private readonly tokens: RenewCalendarToken,
-    @Inject(REMINDERS_CONFIG) private readonly config: RemindersConfig,
+    @Inject(REMINDERS_CONFIG) private readonly config: Pick<RemindersConfig, 'apiUrl'>,
   ) {}
 
   async execute(ref: CompanyRef): Promise<CalendarLink> {

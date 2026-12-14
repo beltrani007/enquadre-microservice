@@ -7,6 +7,7 @@ import { FindCompanyByCalendarToken } from './application/find-company-by-calend
 import { FindCompanyOfUser } from './application/find-company-of-user.use-case';
 import { GetCalendarToken } from './application/get-calendar-token.use-case';
 import { GetCompany } from './application/get-company.use-case';
+import { ListCompaniesWithEmailReminders } from './application/list-companies-with-email-reminders.use-case';
 import { OnboardCompany } from './application/onboard-company.use-case';
 import { COMPANY_REPOSITORY } from './application/ports/company.repository';
 import { HISTORY_IMPORTER } from './application/ports/history-importer';
@@ -28,12 +29,19 @@ import { CompanyController } from './presentation/company.controller';
     GetCalendarToken,
     RenewCalendarToken,
     FindCompanyByCalendarToken,
+    ListCompaniesWithEmailReminders,
     { provide: COMPANY_REPOSITORY, useClass: PrismaCompanyRepository },
     // The onboarding history goes to the bookkeeping, which owns the monthly records.
     { provide: HISTORY_IMPORTER, useExisting: ImportHistory },
     // Registered after the identity module's SessionGuard, so it runs after it.
     { provide: APP_GUARD, useClass: CompanyAccessGuard },
   ],
-  exports: [GetCompany, GetCalendarToken, RenewCalendarToken, FindCompanyByCalendarToken],
+  exports: [
+    GetCompany,
+    GetCalendarToken,
+    RenewCalendarToken,
+    FindCompanyByCalendarToken,
+    ListCompaniesWithEmailReminders,
+  ],
 })
 export class CompanyModule {}

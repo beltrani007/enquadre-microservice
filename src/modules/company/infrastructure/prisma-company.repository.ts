@@ -53,6 +53,14 @@ export class PrismaCompanyRepository implements CompanyRepository {
     return toCompany(await this.host.client.company.update({ where: { id }, data: patch }));
   }
 
+  async findWithEmailReminders(): Promise<Company[]> {
+    const rows = await this.host.client.company.findMany({
+      where: { emailReminders: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toCompany);
+  }
+
   async findByCalendarTokenHash(hash: string): Promise<Company | null> {
     const row = await this.host.client.company.findUnique({ where: { calendarTokenHash: hash } });
     return row ? toCompany(row) : null;

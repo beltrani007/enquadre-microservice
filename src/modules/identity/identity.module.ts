@@ -8,6 +8,7 @@ import { DisableTotp } from './application/disable-totp.use-case';
 import { EnableTotp } from './application/enable-totp.use-case';
 import { GetProfile } from './application/get-profile.use-case';
 import { IDENTITY_CONFIG, type IdentityConfig } from './application/identity-config';
+import { GetUserEmails } from './application/get-user-emails.use-case';
 import { Logout } from './application/logout.use-case';
 import { MAGIC_LINK_REPOSITORY } from './application/ports/magic-link.repository';
 import { RECOVERY_CODE_GENERATOR } from './application/ports/recovery-code-generator';
@@ -33,6 +34,7 @@ import { TotpController } from './presentation/totp.controller';
 @Module({
   controllers: [AuthController, TotpController],
   providers: [
+    GetUserEmails,
     AcceptTerms,
     RequestMagicLink,
     VerifyMagicLink,
@@ -64,6 +66,6 @@ import { TotpController } from './presentation/totp.controller';
     },
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
-  exports: [AcceptTerms],
+  exports: [AcceptTerms, GetUserEmails],
 })
 export class IdentityModule {}

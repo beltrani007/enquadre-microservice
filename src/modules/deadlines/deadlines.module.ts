@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CompanyModule } from '../company/company.module';
 import { GetDueDate } from './application/get-due-date.use-case';
+import { ListDeadlinesOfCompanies } from './application/list-deadlines-of-companies.use-case';
 import { ListDeadlines } from './application/list-deadlines.use-case';
 import { ListTrackedDeadlines } from './application/list-tracked-deadlines.use-case';
 import { MarkObligationDone } from './application/mark-obligation-done.use-case';
@@ -20,11 +21,18 @@ import { PrismaObligationStatusRepository } from './infrastructure/prisma-obliga
     ViewAnnualDeadlines,
     SetObligationStatus,
     ListDeadlines,
+    ListDeadlinesOfCompanies,
     ListTrackedDeadlines,
     GetDueDate,
     MarkObligationDone,
     { provide: OBLIGATION_STATUS_REPOSITORY, useClass: PrismaObligationStatusRepository },
   ],
-  exports: [ListDeadlines, ListTrackedDeadlines, GetDueDate, MarkObligationDone],
+  exports: [
+    ListDeadlines,
+    ListDeadlinesOfCompanies,
+    ListTrackedDeadlines,
+    GetDueDate,
+    MarkObligationDone,
+  ],
 })
 export class DeadlinesModule {}

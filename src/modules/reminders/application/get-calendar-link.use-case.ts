@@ -11,7 +11,7 @@ export type { CalendarLink };
 export class GetCalendarLink {
   constructor(
     private readonly tokens: GetCalendarToken,
-    @Inject(REMINDERS_CONFIG) private readonly config: RemindersConfig,
+    @Inject(REMINDERS_CONFIG) private readonly config: Pick<RemindersConfig, 'apiUrl'>,
   ) {}
 
   async execute(ref: CompanyRef): Promise<CalendarLink | null> {

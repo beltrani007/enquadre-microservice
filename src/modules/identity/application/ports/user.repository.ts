@@ -10,6 +10,8 @@ export interface UserProfile {
 
 export interface UserRepository {
   findById(id: string): Promise<User | null>;
+  /** E-mails of the users that exist among `ids`. */
+  findEmails(ids: readonly string[]): Promise<{ id: string; email: string }[]>;
   /** The account is created the first time its magic link is used. */
   findOrCreate(email: string): Promise<User>;
   profile(id: string): Promise<UserProfile | null>;
