@@ -62,4 +62,20 @@ describe.each(implementations)('obligation status repository contract: %s', (_, 
       { ...proLabore, doneAt: second },
     ]);
   });
+
+  it('undoes a mark of its own company only', async () => {
+    const statuses = make();
+    const companyId = await newCompanyId();
+    const otherId = await newCompanyId();
+    const das = { type: 'das' as const, reference: '2026-11', dueDate: '2026-12-21' };
+    const at = new Date('2026-12-06T12:00:00Z');
+    await statuses.markDone(companyId, das, at);
+    await statuses.markDone(otherId, das, at);
+
+    await statuses.unmarkDone(companyId, das);
+    await statuses.unmarkDone(companyId, das);
+
+    expect(await statuses.findDone(companyId, [das])).toEqual([]);
+    expect(await statuses.findDone(otherId, [das])).toHaveLength(1);
+  });
 });

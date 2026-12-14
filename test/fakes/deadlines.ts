@@ -25,6 +25,11 @@ export class InMemoryObligationStatusRepository implements ObligationStatusRepos
     this.statuses.set(key(companyId, obligation), { companyId, ...obligation, doneAt });
     return Promise.resolve();
   }
+
+  unmarkDone(companyId: string, obligation: ObligationRef): Promise<void> {
+    this.statuses.delete(key(companyId, obligation));
+    return Promise.resolve();
+  }
 }
 
 const key = (companyId: string, ref: ObligationRef) => `${companyId}:${ref.type}:${ref.reference}`;
