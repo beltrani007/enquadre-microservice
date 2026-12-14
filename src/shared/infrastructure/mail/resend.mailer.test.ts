@@ -39,7 +39,7 @@ describe('ResendMailer', () => {
     const headers = new Headers(init?.headers);
     expect(headers.get('authorization')).toBe('Bearer re_test_key');
     expect(headers.get('content-type')).toBe('application/json');
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(JSON.parse(init?.body as string)).toEqual({
       from: 'PSIEnquadre <no-reply@mail.example.test>',
       to: ['ana.paula@example.test'],
       subject: 'Seu link de acesso',
@@ -51,7 +51,10 @@ describe('ResendMailer', () => {
   it('fails on a refused message without the address, the key or the body in the error', async () => {
     const { mailer, fetch } = mailerWith(reply(422));
 
-    const error = await mailer.send(message).catch((e: unknown) => e as Error);
+    const error = (await mailer.send(message).then(
+      () => null,
+      (e: unknown) => e,
+    )) as Error;
 
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toContain('422');

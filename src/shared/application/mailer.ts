@@ -7,8 +7,8 @@ export interface MailMessage {
 }
 
 /**
- * Outgoing e-mail. Messages never mention patients (PRD RNF-04). The real
- * provider (Resend or Brevo) arrives with the deploy phase.
+ * Outgoing e-mail. Messages never mention patients (PRD RNF-04). Resend in
+ * production, the console in development, memory in tests.
  */
 export interface Mailer {
   send(message: MailMessage): Promise<void>;
