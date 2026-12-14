@@ -111,6 +111,7 @@ O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
 ## Documentação
 
 - [Plano de implementação](docs/plano-implementacao.md): decisões, modelo de dados, API, segurança, fases e pendências.
+- [Deploy contínuo](docs/deploy.md): como um merge chega ao staging e à produção, configuração do Render, do Neon e do GitHub, e o que fazer quando um deploy falha.
 
 ## Aviso
 

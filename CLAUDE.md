@@ -39,6 +39,12 @@ Run `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - Patient nicknames, the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database. Tokens are stored only as SHA-256 hashes.
 - Logs, e-mails and the calendar feed never contain patient data, full e-mail addresses, cookies or tokens.
 
+## Deploy
+
+- Every merge to `main` with green CI goes to staging and, after an approval, to production (`.github/workflows/cd.yml`, `docs/deploy.md`).
+- Migrations run before the new code goes live and are not undone by a rollback, so every migration must work with the code that is live now: add before you require, stop using before you drop.
+- The deploy code lives in `scripts/deploy/` as `.mts` files that Node runs directly; it follows the same TDD rule and is tested in `test/unit/deploy/`.
+
 ## Clean architecture
 
 The layout and the migration plan are in `docs/plano-reescrita.md`. Code lives in `src/shared/` (cross-cutting) and `src/modules/<context>/`, each split in four layers; dependencies point inwards and `eslint.architecture.mjs` enforces it:
