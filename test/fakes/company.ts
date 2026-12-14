@@ -30,6 +30,12 @@ export class InMemoryCompanyRepository implements CompanyRepository {
     return Promise.resolve(structuredClone(created));
   }
 
+  findWithEmailReminders(): Promise<Company[]> {
+    return Promise.resolve(
+      [...this.companies.values()].filter((c) => c.emailReminders).map((c) => structuredClone(c)),
+    );
+  }
+
   findByCalendarTokenHash(hash: string): Promise<Company | null> {
     const entry = [...this.calendarTokens.entries()].find(([, token]) => token.hash === hash);
     return entry ? this.findById(entry[0]) : Promise.resolve(null);

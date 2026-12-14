@@ -114,6 +114,32 @@ describe.each(implementations)('company and patient repositories contract: %s', 
     expect(await companies.findByCalendarTokenHash(second.hash)).toEqual(created);
   });
 
+  it('lists the companies that want e-mail reminders', async () => {
+    const { companies } = make();
+    const base = {
+      tradeName: 'Consultório',
+      activityStart: '2024-03-01',
+      createdAt: new Date('2026-12-06T12:00:00Z'),
+    };
+    const on = await companies.create({
+      ...base,
+      ...settings,
+      userId: await newUserId(),
+      emailReminders: true,
+    });
+    const off = await companies.create({
+      ...base,
+      ...settings,
+      userId: await newUserId(),
+      emailReminders: false,
+    });
+
+    const ids = (await companies.findWithEmailReminders()).map((c) => c.id);
+
+    expect(ids).toContain(on.id);
+    expect(ids).not.toContain(off.id);
+  });
+
   it('keeps patients per company and updates them', async () => {
     const { companies, patients } = make();
     const company = await companies.create({
