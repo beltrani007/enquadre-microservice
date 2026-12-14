@@ -6,10 +6,6 @@
     "allowImportingTsExtensions": false,
     "noEmit": false
   },
-  "include": [
-    "src"
-  ],
-  "exclude": [
-    "**/*.test.ts"
-  ]
+  "include": ["src"],
+  "exclude": ["**/*.test.ts"]
 }

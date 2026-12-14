@@ -8,21 +8,24 @@ interface Call {
   body: unknown;
 }
 
+const urlOf = (input: string | URL | Request): string =>
+  input instanceof Request ? input.url : input.toString();
+
 /** Fake fetch: records every call and answers with the queued responses, in order. */
 function fakeFetch(...responses: { status: number; body: unknown }[]) {
   const calls: Call[] = [];
   const fetch = (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
     calls.push({
-      url: String(url),
+      url: urlOf(url),
       method: init?.method ?? 'GET',
-      headers: init?.headers as Record<string, string>,
-      body: init?.body === undefined ? undefined : JSON.parse(String(init.body)),
+      headers: (init?.headers ?? {}) as Record<string, string>,
+      body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
     });
     const next = responses.shift();
-    if (!next) throw new Error(`Unexpected call to ${String(url)}`);
+    if (!next) throw new Error(`Unexpected call to ${urlOf(url)}`);
     return Promise.resolve(new Response(JSON.stringify(next.body), { status: next.status }));
   };
-  return { fetch: fetch as typeof globalThis.fetch, calls };
+  return { fetch: fetch, calls };
 }
 
 const apiKey = 'rnd_secret_key';

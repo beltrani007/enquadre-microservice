@@ -3,11 +3,14 @@ import { smokeTest } from '../../../scripts/deploy/smoke-test.mts';
 
 type Answer = { status: number; body: unknown } | Error;
 
+const urlOf = (input: string | URL | Request): string =>
+  input instanceof Request ? input.url : input.toString();
+
 /** Fake fetch answering each path from its own queue; the last answer repeats. */
 function fakeFetch(answers: Record<string, Answer[]>) {
   const calls: string[] = [];
   const fetch = (url: string | URL | Request): Promise<Response> => {
-    const { pathname } = new URL(String(url));
+    const { pathname } = new URL(urlOf(url));
     calls.push(pathname);
     const queue = answers[pathname];
     if (!queue || queue.length === 0) throw new Error(`Unexpected call to ${pathname}`);
@@ -15,7 +18,7 @@ function fakeFetch(answers: Record<string, Answer[]>) {
     if (answer instanceof Error) return Promise.reject(answer);
     return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
   };
-  return { fetch: fetch as typeof globalThis.fetch, calls };
+  return { fetch: fetch, calls };
 }
 
 const ok = { status: 200, body: { status: 'ok' } };
