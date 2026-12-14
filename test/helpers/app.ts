@@ -20,16 +20,28 @@ export interface TestApp {
   prisma: PrismaService;
 }
 
+/** A provider to replace in the app, e.g. lower rate limits. */
+export interface ProviderOverride {
+  provide: unknown;
+  useValue: unknown;
+}
+
 /** `controllers` adds test-only routes, e.g. to exercise guards. */
-export async function createTestApp(controllers: Type[] = []): Promise<TestApp> {
+export async function createTestApp(
+  controllers: Type[] = [],
+  overrides: ProviderOverride[] = [],
+): Promise<TestApp> {
   const clock = new FakeClock();
   const mailer = new InMemoryMailer();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers })
+  let builder = Test.createTestingModule({ imports: [AppModule], controllers })
     .overrideProvider(CLOCK)
     .useValue(clock)
     .overrideProvider(MAILER)
-    .useValue(mailer)
-    .compile();
+    .useValue(mailer);
+  for (const override of overrides) {
+    builder = builder.overrideProvider(override.provide).useValue(override.useValue);
+  }
+  const moduleRef = await builder.compile();
   const app = configureApp(moduleRef.createNestApplication({ logger: false }));
   await app.init();
   return { app, server: app.getHttpServer(), clock, mailer, prisma: app.get(PrismaService) };

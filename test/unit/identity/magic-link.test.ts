@@ -15,12 +15,31 @@ describe('RequestMagicLink', () => {
         email: 'ana@example.test',
         tokenHash: 'hash(token-1)',
         expiresAt: new Date(id.clock.now().getTime() + 15 * MINUTE),
+        createdAt: id.clock.now(),
         usedAt: null,
       },
     ]);
     const message = id.mailer.lastTo('ana@example.test');
     expect(message?.subject).toBe('Seu link de acesso ao PSIEnquadre');
     expect(message?.text).toContain('https://app.example.test/auth/callback#token=token-1');
+  });
+
+  it('sends at most 5 links per hour to an e-mail, answering the same way after that', async () => {
+    const id = identity();
+    for (let i = 0; i < 6; i += 1) {
+      await expect(id.requestMagicLink.execute('ana@example.test')).resolves.toBeUndefined();
+      id.clock.advance(MINUTE);
+    }
+    await id.requestMagicLink.execute('bia@example.test');
+
+    expect(id.mailer.sent.filter((m) => m.to === 'ana@example.test')).toHaveLength(5);
+    expect(id.links.links.filter((l) => l.email === 'ana@example.test')).toHaveLength(5);
+    expect(id.mailer.lastTo('bia@example.test')).toBeDefined();
+
+    // The first link of the hour leaves the window.
+    id.clock.advance(55 * MINUTE);
+    await id.requestMagicLink.execute('ana@example.test');
+    expect(id.mailer.sent.filter((m) => m.to === 'ana@example.test')).toHaveLength(6);
   });
 });
 
@@ -92,6 +111,7 @@ describe('AuthenticateSession and Logout', () => {
         userId: expect.any(String),
         email: 'ana@example.test',
         mfaPending: false,
+        authenticatedAt: new Date('2026-12-06T12:00:00Z'),
       },
     });
   });

@@ -178,16 +178,17 @@ describe.each(implementations)('company and patient repositories contract: %s', 
     expect(await patients.list(other.id)).toEqual([]);
     expect(await patients.update(other.id, patient.id, { status: 'archived' })).toBeNull();
     expect(
-      await patients.update(company.id, patient.id, { status: 'paused', nickname: 'A.' }),
+      await patients.update(company.id, patient.id, { status: 'paused', nickname: 'A. Souza' }),
     ).toEqual({
       ...patient,
       status: 'paused',
-      nickname: 'A.',
+      nickname: 'A. Souza',
     });
 
     if (name === 'Prisma') {
       const row = await t.prisma.patient.findUniqueOrThrow({ where: { id: patient.id } });
-      expect(row.nicknameEncrypted).not.toContain('A.');
+      // A space never appears in the base64url ciphertext, so a match would be the plaintext.
+      expect(row.nicknameEncrypted).not.toContain('A. Souza');
       expect(row.nicknameEncrypted).toMatch(/^v\d+\./);
     }
   });

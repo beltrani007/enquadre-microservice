@@ -4,7 +4,7 @@ Backend do **PSIEnquadre**, app que ajuda psicólogas com CNPJ no Simples Nacion
 
 Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continuar pagando 6% e não 15,5%?". Ele também lembra de emitir as notas dos pacientes e de cumprir os prazos fiscais. No MVP, o app calcula, avisa e registra; não emite nota nem transmite declaração.
 
-> **Status:** fases 1 a 6 prontas (fundação, motor fiscal, dados e conta, cadastros, cálculos das telas, prazos e lembretes); fase 7 (LGPD e deploy) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
+> **Status:** as 7 fases do plano estão prontas no código (fundação, motor fiscal, dados e conta, cadastros, cálculos das telas, prazos e lembretes, LGPD e deploy). Falta o deploy em produção, descrito em [`docs/operacao.md`](docs/operacao.md). O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
 
 ## O que o backend entrega
 
@@ -104,6 +104,13 @@ Lembretes (RF-14):
 - `GET /v1/calendar/{token}.ics` é público e lista os prazos dos próximos 15 meses, com alarme às 9h da véspera. O token tem 32 bytes aleatórios; no banco ficam só o hash e uma cópia cifrada, e os logs mostram `***` no lugar dele.
 - `POST /v1/internal/jobs/reminders` é o job diário, chamado pelo agendador com o cabeçalho `X-Job-Secret` (igual a `JOBS_SECRET`). Ele manda um e-mail por empresa e momento (véspera ou dia) com os prazos ainda não feitos. Cada lembrete é registrado antes do envio, então rodar o job duas vezes não repete e-mails; se o envio falha, o registro é desfeito e a próxima execução tenta de novo.
 
+Conta e LGPD:
+
+- `GET /v1/export?format=json` baixa todos os dados da conta num JSON; `format=csv` baixa um zip com um CSV por tabela (UTF-8 com BOM, abre direto no Excel). Apelidos saem decifrados; segredos, hashes e sessões ficam de fora.
+- `DELETE /v1/account` apaga a conta e tudo dela na hora. Exige um login dos últimos 15 minutos ou o código do TOTP no corpo (`{ "code": "123456" }`); sem isso responde 403 `reauthentication_required` com os métodos aceitos.
+
+Segurança: limite de requisições por sessão (ou por IP sem sessão) e de magic links por e-mail e por IP, com 429 `too_many_requests` e `Retry-After`; cabeçalhos do helmet (CSP fechada, HSTS, `frame-ancestors 'none'`); CORS só para o `APP_URL`, com cookies.
+
 Títulos da agenda e e-mails são genéricos ("Pagar o DAS de 11/2026"): sem pacientes, valores ou nome fantasia.
 
 O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
@@ -111,6 +118,7 @@ O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
 ## Documentação
 
 - [Plano de implementação](docs/plano-implementacao.md): decisões, modelo de dados, API, segurança, fases e pendências.
+- [Roteiro de operação](docs/operacao.md): deploy no Render e no Neon, e-mail, lembretes diários, variáveis, troca de chaves e restauração.
 
 ## Aviso
 
