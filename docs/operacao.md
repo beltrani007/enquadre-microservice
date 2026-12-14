@@ -1,17 +1,17 @@
 # Roteiro de operação
 
-Como pôr a API no ar e mantê-la: contas, primeiro deploy, variáveis, troca de chaves, restauração e incidentes. Nos exemplos, troque `seudominio.com.br` pelo domínio registrado.
+Como pôr a API no ar e mantê-la: contas, primeiro deploy, variáveis, troca de chaves, restauração e incidentes. A pipeline de deploy (staging, aprovação para produção, migrations e rollback) está em [`deploy.md`](deploy.md); este roteiro cobre o resto. Nos exemplos, troque `seudominio.com.br` pelo domínio registrado.
 
 ## Peças
 
-| Peça              | Serviço                         | Papel                                                            |
-| ----------------- | ------------------------------- | ---------------------------------------------------------------- |
-| API               | Render, plano gratuito          | `render.yaml` na raiz descreve o serviço                         |
-| Banco             | Neon, plano gratuito, us-east-1 | Postgres com TLS, criptografia de disco e restauração por ponto  |
-| E-mail            | Resend                          | Magic links e lembretes, enviados de um domínio verificado       |
-| Lembretes diários | GitHub Actions                  | `.github/workflows/reminders.yml` chama o job às 8h de Brasília  |
-| Monitor           | UptimeRobot ou similar          | Chama `GET /health` a cada 5 minutos e mantém a API acordada     |
-| Domínio           | registro.br                     | `app.` para o front, `api.` para a API e o remetente dos e-mails |
+| Peça              | Serviço                         | Papel                                                             |
+| ----------------- | ------------------------------- | ----------------------------------------------------------------- |
+| API               | Render, plano gratuito          | Staging e produção, publicados pelo CD ([`deploy.md`](deploy.md)) |
+| Banco             | Neon, plano gratuito, us-east-1 | Postgres com TLS, criptografia de disco e restauração por ponto   |
+| E-mail            | Resend                          | Magic links e lembretes, enviados de um domínio verificado        |
+| Lembretes diários | GitHub Actions                  | `.github/workflows/reminders.yml` chama o job às 8h de Brasília   |
+| Monitor           | UptimeRobot ou similar          | Chama `GET /health` a cada 5 minutos e mantém a API acordada      |
+| Domínio           | registro.br                     | `app.` para o front, `api.` para a API e o remetente dos e-mails  |
 
 Os planos gratuitos mudam com frequência. Antes do primeiro deploy, confira no site de cada serviço: as horas mensais do Render (um serviço ligado o mês todo precisa caber), a janela de restauração do Neon e o limite diário de e-mails do Resend.
 
@@ -22,11 +22,16 @@ Os planos gratuitos mudam com frequência. Antes do primeiro deploy, confira no 
 1. Registre o domínio no registro.br.
 2. Use subdomínios do mesmo domínio para o front (`app.seudominio.com.br`) e para a API (`api.seudominio.com.br`). O cookie de sessão é `SameSite=Lax` e só vai junto quando front e API são do mesmo site.
 
-### 2. Banco (Neon)
+### 2. Banco, API e pipeline de deploy
 
-1. Crie um projeto na região **AWS US East 1 (N. Virginia)**, a mesma do Render (`virginia`).
-2. Em **Connect**, copie a connection string **sem pooling** (o host não tem `-pooler`). As migrations do Prisma precisam da conexão direta, e uma API pequena não precisa do pooler.
-3. Confirme que ela termina com `?sslmode=require`. Esse é o `DATABASE_URL`.
+Siga [`deploy.md`](deploy.md): projeto no Neon em AWS US East 1 com um branch `staging`, os dois serviços do Render pelo Blueprint e os environments do GitHub. A API usa a URL **pooled** do Neon (`DATABASE_URL`) e as migrations usam a **direta** (`MIGRATION_DATABASE_URL`).
+
+Além das variáveis listadas lá, cada serviço do Render precisa de `MAIL_DRIVER=resend`, `RESEND_API_KEY` (passo 3) e `TRUST_PROXY_HOPS=1`. A tabela completa está em [Variáveis de ambiente](#variáveis-de-ambiente).
+
+Depois do primeiro deploy:
+
+1. Em **Settings > Custom Domains** do serviço de produção, adicione `api.seudominio.com.br` e crie o CNAME no registro.br. O Render emite o certificado TLS.
+2. Confira `https://api.seudominio.com.br/health` (status `ok`) e `/health/db` (banco alcançável).
 
 ### 3. E-mail (Resend)
 
@@ -37,7 +42,7 @@ Os planos gratuitos mudam com frequência. Antes do primeiro deploy, confira no 
 
 ### 4. Segredos
 
-Gere localmente (Node 22) e guarde num gerenciador de senhas. Nada disso entra no repositório, em issue ou em chat.
+Gere localmente (Node 22), um de cada para staging e para produção, e guarde num gerenciador de senhas. Nada disso entra no repositório, em issue ou em chat.
 
 ```bash
 node -e "console.log('1:' + require('crypto').randomBytes(32).toString('base64'))"
@@ -47,30 +52,20 @@ node -e "console.log('1:' + require('crypto').randomBytes(32).toString('base64')
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
-O primeiro comando gera o `ENCRYPTION_KEYS`; o segundo, o `JOBS_SECRET`. **Perder o `ENCRYPTION_KEYS` torna ilegíveis os apelidos dos pacientes, os segredos do TOTP e os links da agenda.**
+O primeiro comando gera o `ENCRYPTION_KEYS`; o segundo, o `JOBS_SECRET`. Use valores diferentes em staging e em produção. **Perder o `ENCRYPTION_KEYS` torna ilegíveis os apelidos dos pacientes, os segredos do TOTP e os links da agenda.**
 
-### 5. API (Render)
+### 5. Lembretes diários (GitHub Actions)
 
-1. No Render, **New > Blueprint** e escolha este repositório. O Render lê o `render.yaml`.
-2. Preencha as variáveis marcadas como secretas (tabela abaixo). `APP_URL` é `https://app.seudominio.com.br` e `API_URL` é `https://api.seudominio.com.br`.
-3. O deploy roda `pnpm install`, `pnpm build`, as migrations e o seed das tabelas fiscais, e então sobe a API. Ele só sai quando o CI do commit passa (`autoDeployTrigger: checksPass`).
-4. Em **Settings > Custom Domains**, adicione `api.seudominio.com.br` e crie o CNAME no registro.br. O Render emite o certificado TLS.
-5. Confira `https://api.seudominio.com.br/health` (status `ok`) e `/health/db` (banco alcançável).
-
-Se o build reclamar do pnpm, confira no log a versão usada: o `package.json` fixa `pnpm@10.28.0` em `packageManager`.
-
-### 6. Lembretes diários (GitHub Actions)
-
-1. Em **Settings > Secrets and variables > Actions** do repositório, crie os secrets `API_URL` (`https://api.seudominio.com.br`) e `JOBS_SECRET` (o mesmo do Render).
+1. Em **Settings > Secrets and variables > Actions** do repositório, crie os secrets `API_URL` (`https://api.seudominio.com.br`) e `JOBS_SECRET` (o mesmo do serviço de produção no Render). Os lembretes rodam só em produção.
 2. Em **Actions > Lembretes diários > Run workflow**, rode uma vez à mão. A resposta esperada é `{"sent":0,"failed":0}` enquanto nenhum prazo estiver na véspera ou no dia.
 3. O GitHub só roda agendamentos do branch padrão e pode atrasar alguns minutos. Repetir a execução não duplica e-mails: cada lembrete é registrado antes do envio.
 
-### 7. Monitor (UptimeRobot)
+### 6. Monitor (UptimeRobot)
 
 1. Crie um monitor **HTTP(s)** para `https://api.seudominio.com.br/health`, a cada 5 minutos, com alerta por e-mail.
 2. `/health` não toca no banco nem conta no limite de requisições, então o monitor não acorda o Neon nem é bloqueado.
 
-### 8. Pronto quando
+### 7. Pronto quando
 
 - A usuária piloto pede o magic link em `app.seudominio.com.br`, recebe o e-mail e entra.
 - Ela recebe o primeiro lembrete por e-mail às 8h da véspera do próximo prazo (por exemplo, o DAS do dia 20), ou assina a agenda pelo link de `GET /v1/calendar/link`.
@@ -82,7 +77,7 @@ Se o build reclamar do pnpm, confira no log a versão usada: o `package.json` fi
 | `NODE_ENV`              | `production`                               | Liga o cookie `Secure` e as regras abaixo                                 |
 | `PORT`                  | definida pelo Render                       | Padrão 3000                                                               |
 | `LOG_LEVEL`             | `info`                                     | Os logs nunca têm pacientes, e-mails completos, cookies ou tokens         |
-| `DATABASE_URL`          | secreta                                    | Conexão direta do Neon, com `sslmode=require`                             |
+| `DATABASE_URL`          | secreta                                    | URL pooled do Neon, com `sslmode=require`                                 |
 | `APP_URL`               | `https://app.seudominio.com.br`            | Destino dos magic links e única origem aceita pelo CORS                   |
 | `API_URL`               | `https://api.seudominio.com.br`            | Base dos links da agenda                                                  |
 | `ENCRYPTION_KEYS`       | secreta                                    | `versão:base64`, separadas por vírgula; a maior versão cifra              |
@@ -122,7 +117,7 @@ Ainda não há um comando que recifre tudo com a chave nova. Até existir, a cha
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `JOBS_SECRET`    | Gere um novo, troque no Render e no secret do GitHub. Até os dois baterem, o job responde 401 e o lembrete sai no dia seguinte |
 | `RESEND_API_KEY` | Crie uma chave nova no Resend, troque no Render e revogue a antiga                                                             |
-| `DATABASE_URL`   | Troque a senha do papel no Neon (**Roles > Reset password**) e atualize no Render                                              |
+| `DATABASE_URL`   | Troque a senha do papel no Neon (**Roles > Reset password**) e atualize no Render e no `MIGRATION_DATABASE_URL` do GitHub      |
 | Sessões          | Para desconectar todo mundo, no SQL Editor do Neon: `DELETE FROM sessions;`                                                    |
 
 ## Backup e restauração (Neon)
@@ -131,17 +126,17 @@ O Neon guarda o histórico do banco por uma janela que depende do plano; confira
 
 1. Em **Branches**, crie um branch a partir de um ponto no tempo anterior ao problema.
 2. Confira os dados nele pelo SQL Editor.
-3. Para voltar o banco principal, use **Restore** nesse ponto no tempo, ou aponte o `DATABASE_URL` do Render para o branch restaurado.
-4. A API roda as migrations ao subir. Um banco restaurado de antes de uma migration recebe a migration de novo, sem perda.
+3. Para voltar o banco principal, use **Restore** nesse ponto no tempo, ou aponte o `DATABASE_URL` do Render (e o `MIGRATION_DATABASE_URL` do GitHub) para o branch restaurado.
+4. Um banco restaurado de antes de uma migration recebe a migration de novo no próximo deploy, sem perda.
 
 Contas excluídas somem na hora do banco principal e saem dos backups quando a janela de restauração passa (LGPD; ver o plano de implementação).
 
 ## Rotina e incidentes
 
-| Sintoma                             | O que olhar                                                                                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Monitor acusa a API fora            | **Logs** do serviço no Render. Uma variável inválida aparece no início do log                                           |
-| O workflow de lembretes falhou      | O GitHub avisa por e-mail. Veja o log do workflow e rode de novo à mão: lembretes já enviados não se repetem            |
-| `failed` maior que zero na resposta | O Resend recusou e-mails. Veja **Logs** no painel do Resend (domínio, limite diário). A próxima execução tenta de novo  |
-| Magic link não chega                | Painel do Resend e caixa de spam. Cada e-mail pede no máximo 5 links por hora; passar disso não gera erro, só não envia |
-| Deploy quebrou a API                | No Render, **Rollback** para o deploy anterior. Migrations não voltam sozinhas: corrija com uma migration nova          |
+| Sintoma                             | O que olhar                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Monitor acusa a API fora            | **Logs** do serviço no Render. Uma variável inválida aparece no início do log                                                        |
+| O workflow de lembretes falhou      | O GitHub avisa por e-mail. Veja o log do workflow e rode de novo à mão: lembretes já enviados não se repetem                         |
+| `failed` maior que zero na resposta | O Resend recusou e-mails. Veja **Logs** no painel do Resend (domínio, limite diário). A próxima execução tenta de novo               |
+| Magic link não chega                | Painel do Resend e caixa de spam. Cada e-mail pede no máximo 5 links por hora; passar disso não gera erro, só não envia              |
+| Deploy quebrou a API                | O CD volta o código sozinho se o smoke test falhar ([`deploy.md`](deploy.md)). Migrations não voltam: corrija com uma migration nova |
