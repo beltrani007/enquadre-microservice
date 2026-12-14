@@ -1,0 +1,65 @@
+name: Deploy
+
+# Reusable: deploys one commit to one environment (staging or production).
+# Called by cd.yml. Secrets and variables come from the GitHub environment.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment (staging or production)
+        type: string
+        required: true
+      sha:
+        description: Full SHA of the commit to deploy
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy em ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.API_URL }}
+    # One deploy at a time per environment. Never cancel one halfway: it may be
+    # between the migrations and the switch of the code.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The seed runs from dist/, like in production.
+      - run: pnpm build
+
+      # Migrations run before the new code goes live, so every migration must also
+      # work with the code that is live now (see docs/deploy.md, "Migrations").
+      - name: Migrations e tabelas fiscais
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret MIGRATION_DATABASE_URL ausente no environment ${{ inputs.environment }}."
+            exit 1
+          fi
+          pnpm db:deploy
+
+      - name: Deploy no Render, smoke test e rollback se preciso
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          API_URL: ${{ vars.API_URL }}
+          DEPLOY_COMMIT: ${{ inputs.sha }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+        run: node scripts/deploy/cli.mts

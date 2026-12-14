@@ -18,7 +18,9 @@
     "rootDir": ".",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "types": ["node"]
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true
   },
-  "include": ["src", "test", "prisma", "*.ts", "*.mts"]
+  "include": ["src", "test", "prisma", "scripts", "*.ts", "*.mts"]
 }

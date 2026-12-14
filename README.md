@@ -118,7 +118,8 @@ O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
 ## Documentação
 
 - [Plano de implementação](docs/plano-implementacao.md): decisões, modelo de dados, API, segurança, fases e pendências.
-- [Roteiro de operação](docs/operacao.md): deploy no Render e no Neon, e-mail, lembretes diários, variáveis, troca de chaves e restauração.
+- [Deploy contínuo](docs/deploy.md): como um merge chega ao staging e à produção, configuração do Render, do Neon e do GitHub, e o que fazer quando um deploy falha.
+- [Roteiro de operação](docs/operacao.md): domínio, e-mail, lembretes diários, monitor, variáveis, troca de chaves e restauração.
 
 ## Aviso
 

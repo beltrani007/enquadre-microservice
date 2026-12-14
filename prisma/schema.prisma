@@ -3,9 +3,12 @@
 // Deleting a user deletes the whole account in cascade (LGPD, PRD RNF-03).
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  // Explicit, so the generated imports do not follow tsconfig.json (which allows
+  // .mts imports for the deploy scripts) and the compiled client keeps .js imports.
+  importFileExtension = "js"
 }
 
 datasource db {

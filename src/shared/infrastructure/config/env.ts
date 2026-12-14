@@ -7,6 +7,8 @@ const DEVELOPMENT_SENDER = 'PSIEnquadre <no-reply@localhost>';
  * Environment variables, validated at startup. A missing or invalid variable
  * stops the process with a clear message instead of failing later mid-request.
  */
+const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ });
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -14,7 +16,7 @@ export const envSchema = z
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
-    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    DATABASE_URL: databaseUrl,
     /** Frontend base URL; magic links point to it. */
     APP_URL: z.url({ protocol: /^https?$/ }),
     /** Public base URL of this API; calendar feed links point to it. */
@@ -77,8 +79,13 @@ export const envSchema = z
 
 export type Env = z.infer<typeof envSchema>;
 
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const result = envSchema.safeParse(source);
+/** What the migrations and the tax table seed need: the database, and nothing else. */
+const databaseEnvSchema = z.object({ DATABASE_URL: databaseUrl });
+
+export type DatabaseEnv = Pick<Env, 'DATABASE_URL'>;
+
+function parse<T>(schema: z.ZodType<T>, source: NodeJS.ProcessEnv): T {
+  const result = schema.safeParse(source);
   if (!result.success) {
     const issues = result.error.issues
       .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
@@ -86,4 +93,16 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment variables:\n${issues}`);
   }
   return result.data;
+}
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  return parse(envSchema, source);
+}
+
+/**
+ * For the deploy pipeline, which runs migrations and the seed holding the
+ * database URL but none of the application secrets.
+ */
+export function loadDatabaseEnv(source: NodeJS.ProcessEnv = process.env): DatabaseEnv {
+  return parse(databaseEnvSchema, source);
 }
