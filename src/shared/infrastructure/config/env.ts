@@ -15,6 +15,8 @@ export const envSchema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     /** Frontend base URL; magic links point to it. */
     APP_URL: z.url({ protocol: /^https?$/ }),
+    /** Public base URL of this API; calendar feed links point to it. */
+    API_URL: z.url({ protocol: /^https?$/ }),
     /** `version:base64` 32-byte AES keys, comma-separated (see parseEncryptionKeys). */
     ENCRYPTION_KEYS: z.string().superRefine((value, ctx) => {
       try {

@@ -5,6 +5,7 @@ import type {
   CompanyRepository,
   CompanyUpdate,
   NewCompany,
+  StoredCalendarToken,
 } from '../application/ports/company.repository';
 import type { Company } from '../domain/company';
 
@@ -50,5 +51,25 @@ export class PrismaCompanyRepository implements CompanyRepository {
 
   async update(id: string, patch: CompanyUpdate): Promise<Company> {
     return toCompany(await this.host.client.company.update({ where: { id }, data: patch }));
+  }
+
+  async findByCalendarTokenHash(hash: string): Promise<Company | null> {
+    const row = await this.host.client.company.findUnique({ where: { calendarTokenHash: hash } });
+    return row ? toCompany(row) : null;
+  }
+
+  async findCalendarToken(id: string): Promise<string | null> {
+    const row = await this.host.client.company.findUnique({
+      where: { id },
+      select: { calendarTokenEncrypted: true },
+    });
+    return row?.calendarTokenEncrypted ?? null;
+  }
+
+  async setCalendarToken(id: string, token: StoredCalendarToken): Promise<void> {
+    await this.host.client.company.update({
+      where: { id },
+      data: { calendarTokenHash: token.hash, calendarTokenEncrypted: token.encrypted },
+    });
   }
 }
