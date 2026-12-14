@@ -8,6 +8,7 @@ import { DisableTotp } from './application/disable-totp.use-case';
 import { EnableTotp } from './application/enable-totp.use-case';
 import { GetProfile } from './application/get-profile.use-case';
 import { IDENTITY_CONFIG, type IdentityConfig } from './application/identity-config';
+import { DeleteAccount } from './application/delete-account.use-case';
 import { GetUserEmails } from './application/get-user-emails.use-case';
 import { Logout } from './application/logout.use-case';
 import { MAGIC_LINK_REPOSITORY } from './application/ports/magic-link.repository';
@@ -25,6 +26,7 @@ import { PrismaSessionRepository } from './infrastructure/prisma-session.reposit
 import { PrismaUserRepository } from './infrastructure/prisma-user.repository';
 import { RandomRecoveryCodeGenerator } from './infrastructure/random-recovery-code-generator';
 import { Rfc6238Totp } from './infrastructure/rfc6238-totp';
+import { AccountController } from './presentation/account.controller';
 import { AuthController } from './presentation/auth.controller';
 import { HTTP_SESSION_OPTIONS, type HttpSessionOptions } from './presentation/http-session-options';
 import { SessionGuard } from './presentation/session.guard';
@@ -32,9 +34,10 @@ import { TotpController } from './presentation/totp.controller';
 
 /** Login without passwords: magic links, rolling sessions and optional TOTP. */
 @Module({
-  controllers: [AuthController, TotpController],
+  controllers: [AuthController, TotpController, AccountController],
   providers: [
     GetUserEmails,
+    DeleteAccount,
     AcceptTerms,
     RequestMagicLink,
     VerifyMagicLink,

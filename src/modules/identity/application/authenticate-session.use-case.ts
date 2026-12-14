@@ -33,6 +33,7 @@ export class AuthenticateSession {
       userId: session.userId,
       email: session.email,
       mfaPending: session.mfaPending,
+      authenticatedAt: session.createdAt,
     };
     if (!isDueForRenewal(session.lastUsedAt, now)) return { auth };
 

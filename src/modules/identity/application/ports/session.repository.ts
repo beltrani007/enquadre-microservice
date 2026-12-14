@@ -6,6 +6,8 @@ export interface NewSession {
   mfaPending: boolean;
   expiresAt: Date;
   lastUsedAt: Date;
+  /** When the magic link was used; a recent login allows sensitive actions. */
+  createdAt: Date;
   userAgent: string | null;
 }
 
@@ -16,6 +18,7 @@ export interface StoredSession {
   mfaPending: boolean;
   expiresAt: Date;
   lastUsedAt: Date;
+  createdAt: Date;
 }
 
 export interface SessionRepository {
