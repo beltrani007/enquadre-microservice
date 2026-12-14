@@ -7,6 +7,7 @@ import { CompanyModule } from './modules/company/company.module';
 import { ConfigModule, ENV } from './shared/infrastructure/config/config.module';
 import type { Env } from './shared/infrastructure/config/env';
 import { HealthController } from './shared/presentation/health.controller';
+import { DeadlinesModule } from './modules/deadlines/deadlines.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { MailModule } from './shared/infrastructure/mail/mail.module';
 import { BookkeepingModule } from './modules/bookkeeping/bookkeeping.module';
@@ -51,6 +52,7 @@ export function sanitizeLoggedUrl(url: string): string {
     PatientsModule,
     InvoicesModule,
     BookkeepingModule,
+    DeadlinesModule,
     CalculationsModule,
   ],
   controllers: [HealthController],

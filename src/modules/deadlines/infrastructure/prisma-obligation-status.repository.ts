@@ -37,4 +37,10 @@ export class PrismaObligationStatusRepository implements ObligationStatusReposit
       update: { doneAt },
     });
   }
+
+  async unmarkDone(companyId: string, obligation: ObligationRef): Promise<void> {
+    await this.host.client.obligationStatus.deleteMany({
+      where: { companyId, type: obligation.type, reference: obligation.reference },
+    });
+  }
 }

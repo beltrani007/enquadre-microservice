@@ -20,4 +20,6 @@ export interface ObligationStatusRepository {
     obligation: ObligationRef & { dueDate: IsoDate },
     doneAt: Date,
   ): Promise<void>;
+  /** Removes the mark, if there is one. */
+  unmarkDone(companyId: string, obligation: ObligationRef): Promise<void>;
 }
