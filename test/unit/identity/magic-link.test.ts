@@ -92,6 +92,7 @@ describe('AuthenticateSession and Logout', () => {
         userId: expect.any(String),
         email: 'ana@example.test',
         mfaPending: false,
+        authenticatedAt: new Date('2026-12-06T12:00:00Z'),
       },
     });
   });

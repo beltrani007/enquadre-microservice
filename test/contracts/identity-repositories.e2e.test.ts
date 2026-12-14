@@ -159,6 +159,27 @@ describe.each(implementations)('identity repositories contract: %s', (_, make) =
     expect((await users.findById(user.id))?.recoveryCodeHashes).toEqual(['code-8', 'code-9']);
   });
 
+  it('deletes a user and its sessions', async () => {
+    const { users, sessions } = make();
+    const user = await users.findOrCreate(uniqueEmail());
+    const tokenHash = `hash-${randomUUID()}`;
+    await sessions.create({
+      userId: user.id,
+      tokenHash,
+      mfaPending: false,
+      expiresAt: later(1000),
+      lastUsedAt: now,
+      createdAt: now,
+      userAgent: null,
+    });
+
+    await users.delete(user.id);
+    await users.delete(user.id);
+
+    expect(await users.findById(user.id)).toBeNull();
+    expect(await sessions.findByTokenHash(tokenHash)).toBeNull();
+  });
+
   it('records the accepted terms', async () => {
     const { users } = make();
     const user = await users.findOrCreate(uniqueEmail());
@@ -177,6 +198,7 @@ describe.each(implementations)('identity repositories contract: %s', (_, make) =
       mfaPending: true,
       expiresAt: later(1000),
       lastUsedAt: now,
+      createdAt: now,
       userAgent: 'test',
     });
 
@@ -188,6 +210,7 @@ describe.each(implementations)('identity repositories contract: %s', (_, make) =
       mfaPending: true,
       expiresAt: later(1000),
       lastUsedAt: now,
+      createdAt: now,
     });
     const id = found!.id;
 

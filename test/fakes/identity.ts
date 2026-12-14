@@ -35,6 +35,13 @@ export class InMemoryUserRepository implements UserRepository {
     );
   }
 
+  delete(id: string): Promise<void> {
+    this.users.delete(id);
+    this.withCompany.delete(id);
+    this.terms.delete(id);
+    return Promise.resolve();
+  }
+
   findOrCreate(email: string): Promise<User> {
     const found = [...this.users.values()].find((u) => u.email === email);
     if (found) return Promise.resolve(structuredClone(found));
@@ -136,13 +143,16 @@ export class InMemorySessionRepository implements SessionRepository {
     const row = [...this.sessions.values()].find((s) => s.tokenHash === tokenHash);
     if (!row) return Promise.resolve(null);
     const user = this.users.users.get(row.userId);
+    // Deleting a user deletes its sessions in cascade.
+    if (!user) return Promise.resolve(null);
     return Promise.resolve({
       id: row.id,
       userId: row.userId,
-      email: user?.email ?? '',
+      email: user.email,
       mfaPending: row.mfaPending,
       expiresAt: new Date(row.expiresAt),
       lastUsedAt: new Date(row.lastUsedAt),
+      createdAt: new Date(row.createdAt),
     });
   }
 
