@@ -1,0 +1,79 @@
+name: CD
+
+# Every commit on main whose CI passed goes to staging, then waits for an
+# approval in the production environment before going to production.
+# Setup and operation: docs/deploy.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Redeploys the current main (for example after changing a secret), as long as
+  # its CI passed.
+  workflow_dispatch:
+
+# No workflow-level concurrency: a run waiting for the production approval must
+# not hold back the next merges from reaching staging. Each environment takes one
+# deploy at a time, and a deploy that started is never cancelled (deploy.yml).
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  resolve:
+    name: Commit a publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Off until the deploy is set up: Settings > Variables > DEPLOY_ENABLED = true.
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Commit com CI verde
+        id: sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          DISPATCH_REF: ${{ github.ref }}
+          DISPATCH_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_run" ]; then
+            sha="$RUN_SHA"
+          else
+            if [ "$DISPATCH_REF" != "refs/heads/main" ]; then
+              echo "::error::Só a main é publicada; rode este workflow a partir da main."
+              exit 1
+            fi
+            sha="$DISPATCH_SHA"
+            passed=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=$sha&status=success&per_page=1" --jq '.total_count')
+            if [ "$passed" = "0" ]; then
+              echo "::error::O CI ainda não passou no commit $sha."
+              exit 1
+            fi
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Commit a publicar: \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+
+  staging:
+    needs: resolve
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      sha: ${{ needs.resolve.outputs.sha }}
+    secrets: inherit
+
+  # The production environment requires a reviewer, so this job waits for an
+  # approval in the Actions tab before it starts.
+  production:
+    needs: [resolve, staging]
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      sha: ${{ needs.resolve.outputs.sha }}
+    secrets: inherit

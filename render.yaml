@@ -1,0 +1,67 @@
+# Render Blueprint: the two API services (staging and production).
+# Create them once in Render with New > Blueprint, pointing to this repository.
+# Deploys are not automatic: the CD workflow (.github/workflows/cd.yml) runs the
+# migrations and then asks Render to deploy the exact commit that passed CI.
+# Setup, secrets and operation: docs/deploy.md.
+
+services:
+  - type: web
+    name: enquadre-api-staging
+    runtime: node
+    plan: free
+    # US East, next to the Neon database (docs/plano-implementacao.md, "Região dos dados").
+    region: virginia
+    autoDeployTrigger: 'off'
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: node dist/main.js
+    # /health does not touch the database, so Neon can suspend while the API is idle.
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Set in the Render dashboard (sync: false keeps them out of this file).
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: ENCRYPTION_KEYS
+        sync: false
+      - key: JOBS_SECRET
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+  - type: web
+    name: enquadre-api
+    runtime: node
+    plan: free
+    region: virginia
+    autoDeployTrigger: 'off'
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: node dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: ENCRYPTION_KEYS
+        sync: false
+      - key: JOBS_SECRET
+        sync: false
+      - key: MAIL_FROM
+        sync: false
