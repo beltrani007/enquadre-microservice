@@ -82,17 +82,13 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   async spendRecoveryCode(id: string, hash: string): Promise<boolean> {
-    const row = await this.host.client.user.findUnique({
-      where: { id },
-      select: { recoveryCodeHashes: true },
-    });
-    if (!row?.recoveryCodeHashes.includes(hash)) return false;
-    // Conditional update, so two concurrent requests cannot spend the same code.
-    const spent = await this.host.client.user.updateMany({
-      where: { id, recoveryCodeHashes: { has: hash } },
-      data: { recoveryCodeHashes: row.recoveryCodeHashes.filter((h) => h !== hash) },
-    });
-    return spent.count === 1;
+    // One atomic statement: Postgres removes the code from the current list, so a
+    // concurrent request can neither spend it again nor bring back a code it removed.
+    const spent = await this.host.client.$executeRaw`
+      UPDATE users
+      SET recovery_code_hashes = array_remove(recovery_code_hashes, ${hash})
+      WHERE id = ${id}::uuid AND ${hash} = ANY(recovery_code_hashes)`;
+    return spent === 1;
   }
 
   async acceptTerms(id: string, version: string, acceptedAt: Date): Promise<void> {
