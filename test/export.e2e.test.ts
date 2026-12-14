@@ -1,4 +1,4 @@
-import { unzipSync, strFromU8 } from 'fflate';
+import { unzipSync } from 'fflate';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { uniqueEmail } from './helpers/database';
@@ -32,6 +32,10 @@ interface AccountExport {
   auditedCalculations: { month: string }[];
   sentReminders: unknown[];
 }
+
+/** Decodes UTF-8 and keeps the byte order mark, which TextDecoder drops by default. */
+const strFromU8 = (bytes: Uint8Array) =>
+  new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
 
 /** Reads a binary response body as a Buffer. */
 function binary(res: request.Response, callback: (err: Error | null, body: Buffer) => void) {
@@ -118,7 +122,7 @@ describe('data export (PRD RNF-07)', () => {
       'user.csv',
     ]);
     const patients = strFromU8(files['patients.csv']!);
-    expect(patients.startsWith('﻿id,nickname,')).toBe(true);
+    expect(patients.startsWith('\uFEFFid,nickname,')).toBe(true);
     expect(patients).toContain(',Ana,40000,16,');
     expect(strFromU8(files['monthly-records.csv']!).split('\r\n')).toHaveLength(14);
   });

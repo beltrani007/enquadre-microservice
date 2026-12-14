@@ -70,12 +70,12 @@ describe('accountCsvFiles', () => {
       'audited-calculations.csv',
       'sent-reminders.csv',
     ]);
-    for (const file of files) expect(file.content.startsWith('﻿')).toBe(true);
+    for (const file of files) expect(file.content.startsWith('\uFEFF')).toBe(true);
     const patients = files.find((f) => f.name === 'patients.csv')!.content;
     expect(patients).toBe(
-      '﻿id,nickname,sessionFeeCents,defaultSessionsPerMonth,documentType,status,createdAt\r\n' +
+      '\uFEFFid,nickname,sessionFeeCents,defaultSessionsPerMonth,documentType,status,createdAt\r\n' +
         'p1,Ana,20000,4,nfse,active,2026-12-02T10:00:00.000Z\r\n',
     );
-    expect(files.find((f) => f.name === 'company.csv')!.content).toMatch(/^﻿tradeName,/);
+    expect(files.find((f) => f.name === 'company.csv')!.content).toMatch(/^\uFEFFtradeName,/);
   });
 });
