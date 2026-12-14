@@ -90,6 +90,30 @@ describe.each(implementations)('company and patient repositories contract: %s', 
     });
   });
 
+  it('stores the calendar token and finds the company by its hash', async () => {
+    const { companies } = make();
+    const created = await companies.create({
+      userId: await newUserId(),
+      tradeName: 'Consultório',
+      activityStart: '2024-03-01',
+      createdAt: new Date('2026-12-06T12:00:00Z'),
+      ...settings,
+    });
+    const first = { hash: `first-${created.id}`, encrypted: 'sealed-first' };
+    const second = { hash: `second-${created.id}`, encrypted: 'sealed-second' };
+
+    expect(await companies.findCalendarToken(created.id)).toBeNull();
+    await companies.setCalendarToken(created.id, first);
+    expect(await companies.findCalendarToken(created.id)).toBe('sealed-first');
+    expect(await companies.findByCalendarTokenHash(first.hash)).toEqual(created);
+
+    // Renewing replaces the token: the old link stops working.
+    await companies.setCalendarToken(created.id, second);
+    expect(await companies.findCalendarToken(created.id)).toBe('sealed-second');
+    expect(await companies.findByCalendarTokenHash(first.hash)).toBeNull();
+    expect(await companies.findByCalendarTokenHash(second.hash)).toEqual(created);
+  });
+
   it('keeps patients per company and updates them', async () => {
     const { companies, patients } = make();
     const company = await companies.create({
