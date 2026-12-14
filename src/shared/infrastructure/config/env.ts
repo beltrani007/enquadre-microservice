@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { parseEncryptionKeys } from '../crypto/encryption.service';
 
+const DEVELOPMENT_SENDER = 'PSIEnquadre <no-reply@localhost>';
+
 /**
  * Environment variables, validated at startup. A missing or invalid variable
  * stops the process with a clear message instead of failing later mid-request.
@@ -27,20 +29,50 @@ export const envSchema = z
         ctx.addIssue({ code: 'custom', message: (error as Error).message });
       }
     }),
-    /** `console` prints e-mails (development); `memory` keeps them for tests. */
     /** Shared with the scheduler that calls the daily jobs; the jobs refuse every call without it. */
     JOBS_SECRET: z.string().min(32).optional(),
-    MAIL_DRIVER: z.enum(['console', 'memory']).default('console'),
-    MAIL_FROM: z.string().min(3).default('PSIEnquadre <no-reply@localhost>'),
+    /** Requests per minute per session (or per address without a session). */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    /** Magic links per hour, per e-mail and per address. */
+    MAGIC_LINKS_PER_HOUR: z.coerce.number().int().positive().default(5),
+    /** Proxies in front of the API (1 on Render), so the client address is the real one. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+    /** `console` prints e-mails (development), `memory` keeps them (tests), `resend` sends them. */
+    MAIL_DRIVER: z.enum(['console', 'memory', 'resend']).default('console'),
+    /** API key of the Resend account; required with MAIL_DRIVER=resend. */
+    RESEND_API_KEY: z.string().min(1).optional(),
+    /** Sender, on a domain verified in Resend. */
+    MAIL_FROM: z.string().min(3).default(DEVELOPMENT_SENDER),
   })
   .superRefine((env, ctx) => {
-    // Both drivers are for development and tests: console would print magic links to the
-    // logs, memory would drop them. Production needs the real provider (deploy phase).
-    if (env.NODE_ENV === 'production') {
+    if (env.MAIL_DRIVER === 'resend' && !env.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RESEND_API_KEY'],
+        message: 'Required with MAIL_DRIVER=resend',
+      });
+    }
+    if (env.NODE_ENV !== 'production') return;
+    // console would print magic links to the logs and memory would drop them.
+    if (env.MAIL_DRIVER !== 'resend') {
       ctx.addIssue({
         code: 'custom',
         path: ['MAIL_DRIVER'],
         message: `The ${env.MAIL_DRIVER} mailer cannot run in production`,
+      });
+    }
+    if (env.MAIL_FROM === DEVELOPMENT_SENDER) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MAIL_FROM'],
+        message: 'Set a sender on the domain verified in the e-mail provider',
+      });
+    }
+    if (!env.JOBS_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JOBS_SECRET'],
+        message: 'Required in production, or the daily reminders cannot run',
       });
     }
   });

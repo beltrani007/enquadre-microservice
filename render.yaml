@@ -23,6 +23,11 @@ services:
         value: production
       - key: LOG_LEVEL
         value: info
+      # The Render proxy sits in front of the API, so rate limits see the real client address.
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: MAIL_DRIVER
+        value: resend
       # Set in the Render dashboard (sync: false keeps them out of this file).
       - key: DATABASE_URL
         sync: false
@@ -35,6 +40,8 @@ services:
       - key: JOBS_SECRET
         sync: false
       - key: MAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
         sync: false
 
   - type: web
@@ -53,6 +60,11 @@ services:
         value: production
       - key: LOG_LEVEL
         value: info
+      # The Render proxy sits in front of the API, so rate limits see the real client address.
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: MAIL_DRIVER
+        value: resend
       - key: DATABASE_URL
         sync: false
       - key: APP_URL
@@ -64,4 +76,6 @@ services:
       - key: JOBS_SECRET
         sync: false
       - key: MAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
         sync: false

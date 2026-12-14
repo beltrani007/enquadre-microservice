@@ -16,6 +16,9 @@ describe('loadEnv', () => {
       PORT: 3000,
       LOG_LEVEL: 'info',
       MAIL_DRIVER: 'console',
+      RATE_LIMIT_PER_MINUTE: 300,
+      MAGIC_LINKS_PER_HOUR: 5,
+      TRUST_PROXY_HOPS: 0,
     });
   });
 
@@ -49,6 +52,36 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production', MAIL_DRIVER: 'memory' })).toThrow(
       /MAIL_DRIVER/,
     );
+  });
+
+  describe('in production', () => {
+    const production = {
+      ...base,
+      NODE_ENV: 'production',
+      MAIL_DRIVER: 'resend',
+      RESEND_API_KEY: 're_live_key',
+      MAIL_FROM: 'PSIEnquadre <no-reply@mail.psienquadre.com.br>',
+      JOBS_SECRET: 'j'.repeat(32),
+    };
+
+    it('starts with the Resend mailer, its key, a real sender and the jobs secret', () => {
+      expect(loadEnv(production)).toMatchObject({ MAIL_DRIVER: 'resend' });
+    });
+
+    it('requires the jobs secret, or the daily reminders could never run', () => {
+      expect(() => loadEnv({ ...production, JOBS_SECRET: undefined })).toThrow(/JOBS_SECRET/);
+    });
+
+    it('refuses the development sender address', () => {
+      expect(() => loadEnv({ ...production, MAIL_FROM: undefined })).toThrow(/MAIL_FROM/);
+    });
+  });
+
+  it('requires the Resend API key with the Resend mailer', () => {
+    expect(() => loadEnv({ ...base, MAIL_DRIVER: 'resend' })).toThrow(/RESEND_API_KEY/);
+    expect(loadEnv({ ...base, MAIL_DRIVER: 'resend', RESEND_API_KEY: 're_key' })).toMatchObject({
+      MAIL_DRIVER: 'resend',
+    });
   });
 });
 

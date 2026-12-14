@@ -41,6 +41,7 @@ export function identity() {
     totp,
     requestMagicLink: new RequestMagicLink(links, tokens, mailer, clock, {
       appUrl: 'https://app.example.test/',
+      magicLinksPerHour: 5,
     }),
     verifyMagicLink: new VerifyMagicLink(links, users, sessions, tokens, clock),
     authenticate: new AuthenticateSession(sessions, tokens, clock),

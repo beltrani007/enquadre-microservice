@@ -2,7 +2,7 @@
 
 Todo commit na `main` com o CI verde vai para o **staging** sozinho. Depois espera uma aprovação para ir para **produção**. As duas APIs rodam no Render e os dois bancos no Neon, todos em planos gratuitos e nos EUA (leste).
 
-> **Estado:** a pipeline está pronta, mas fica desligada até a variável `DEPLOY_ENABLED` valer `true`. A API ainda não sobe em produção, porque falta o provedor de e-mail real (fase 7): com `NODE_ENV=production`, a validação do ambiente recusa os mailers `console` e `memory`. Ligue o CD depois que o provedor entrar.
+> **Estado:** a pipeline está pronta, mas fica desligada até a variável `DEPLOY_ENABLED` valer `true`. Ligue o CD depois de configurar o Resend ([`operacao.md`](operacao.md), passo 3): com `NODE_ENV=production`, a API só sobe com `MAIL_DRIVER=resend`, `RESEND_API_KEY`, um `MAIL_FROM` do domínio verificado e o `JOBS_SECRET`.
 
 ## Como funciona
 
@@ -55,7 +55,7 @@ O seed das tabelas fiscais roda em todo deploy. Ele não altera nada se as tabel
 ### 2. Render
 
 1. Em **New > Blueprint**, aponte para este repositório. O `render.yaml` cria `enquadre-api-staging` e `enquadre-api`, no plano gratuito, na região Virginia e com o auto-deploy desligado.
-2. Em cada serviço, preencha as variáveis marcadas como `sync: false`:
+2. Em cada serviço, preencha as variáveis marcadas como `sync: false` (`MAIL_DRIVER=resend` e `TRUST_PROXY_HOPS=1` já vêm do `render.yaml`):
 
 | Variável          | Valor                                                                                                                                                      |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,6 +65,7 @@ O seed das tabelas fiscais roda em todo deploy. Ele não altera nada se as tabel
 | `ENCRYPTION_KEYS` | `1:` + 32 bytes aleatórios em base64, **diferente em cada ambiente**: `node -e "console.log('1:' + require('crypto').randomBytes(32).toString('base64'))"` |
 | `JOBS_SECRET`     | 32 bytes aleatórios, diferente em cada ambiente: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`                          |
 | `MAIL_FROM`       | Remetente verificado no provedor de e-mail                                                                                                                 |
+| `RESEND_API_KEY`  | Chave do Resend só de envio, restrita ao domínio ([`operacao.md`](operacao.md), passo 3)                                                                   |
 
 3. Anote o **service id** de cada serviço (começa com `srv-`, aparece na URL do painel).
 4. Em **Account Settings > API Keys**, crie uma API key para o GitHub Actions.

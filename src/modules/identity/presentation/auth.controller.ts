@@ -9,6 +9,7 @@ import {
   CurrentAuth,
   Public,
 } from '../../../shared/presentation/auth/auth.decorators';
+import { MagicLinkRateLimit } from '../../../shared/presentation/rate-limit/rate-limit.decorators';
 import { ApiZodBody, ZodValidationPipe } from '../../../shared/presentation/zod';
 import { GetProfile } from '../application/get-profile.use-case';
 import { Logout } from '../application/logout.use-case';
@@ -32,6 +33,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @MagicLinkRateLimit()
   @Post('magic-link')
   @HttpCode(202)
   @ApiZodBody(magicLinkSchema)

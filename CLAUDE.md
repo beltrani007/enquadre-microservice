@@ -77,4 +77,5 @@ The layout and the migration plan are in `docs/plano-reescrita.md`. Code lives i
 
 - Commit and open pull requests as the GitHub account **beltrani007**, never p-beltrani. Commits are signed.
 - Conventional commits in English (`feat:`, `fix:`, `test:`, `chore:`, `docs:`, `refactor:`).
+- Branches are named by the kind of change: `feat/<topic>`, `fix/<topic>` or `refact/<topic>` (for example `feat/phase-7-lgpd-deploy`), never `claude/...`.
 - One pull request per phase of the plan. Phases are stacked: each phase branch starts from the previous one and its pull request targets it until the previous one is merged, then it is retargeted to `main`.

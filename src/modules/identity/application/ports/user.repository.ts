@@ -27,4 +27,6 @@ export interface UserRepository {
   /** Records the version of the terms of use the user accepted, and when. */
   acceptTerms(id: string, version: string, acceptedAt: Date): Promise<void>;
   disableTotp(id: string): Promise<void>;
+  /** Deletes the user and, in cascade, the whole account. Idempotent. */
+  delete(id: string): Promise<void>;
 }

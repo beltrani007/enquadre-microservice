@@ -109,4 +109,9 @@ export class PrismaUserRepository implements UserRepository {
       },
     });
   }
+
+  async delete(id: string): Promise<void> {
+    // Foreign keys cascade from users to every table of the account (PRD RNF-03).
+    await this.host.client.user.deleteMany({ where: { id } });
+  }
 }

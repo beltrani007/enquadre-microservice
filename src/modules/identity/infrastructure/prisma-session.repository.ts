@@ -27,6 +27,7 @@ export class PrismaSessionRepository implements SessionRepository {
       mfaPending: row.mfaPending,
       expiresAt: row.expiresAt,
       lastUsedAt: row.lastUsedAt,
+      createdAt: row.createdAt,
     };
   }
 

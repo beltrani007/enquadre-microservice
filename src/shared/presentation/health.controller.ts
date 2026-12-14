@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from './auth/auth.decorators';
+import { NoRateLimit } from './rate-limit/rate-limit.decorators';
 import { DATABASE_PROBE, type DatabaseProbe } from '../application/database-probe';
 
 interface HealthStatus {
@@ -9,6 +10,7 @@ interface HealthStatus {
 
 @ApiTags('health')
 @Public()
+@NoRateLimit()
 @Controller('health')
 export class HealthController {
   constructor(@Inject(DATABASE_PROBE) private readonly probe: DatabaseProbe) {}

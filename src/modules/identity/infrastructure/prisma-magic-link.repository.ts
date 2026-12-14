@@ -10,6 +10,10 @@ export class PrismaMagicLinkRepository implements MagicLinkRepository {
     await this.host.client.magicLinkToken.create({ data: link });
   }
 
+  async countCreatedSince(email: string, since: Date): Promise<number> {
+    return this.host.client.magicLinkToken.count({ where: { email, createdAt: { gt: since } } });
+  }
+
   async consume(tokenHash: string, now: Date): Promise<string | null> {
     // Conditional update: the link is used once, even by concurrent requests.
     const consumed = await this.host.client.magicLinkToken.updateMany({

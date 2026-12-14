@@ -1,0 +1,36 @@
+name: Lembretes diários
+
+# Chama o job de lembretes da API todo dia às 8h de Brasília (11h UTC). O GitHub
+# pode atrasar execuções agendadas; o job é idempotente, então repetir não duplica e-mails.
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  reminders:
+    name: Enviar lembretes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Chamar POST /v1/internal/jobs/reminders
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$JOBS_SECRET" ]; then
+            echo "::error::Configure os secrets API_URL e JOBS_SECRET do repositório (docs/operacao.md)."
+            exit 1
+          fi
+          # A API no plano gratuito pode estar dormindo: as tentativas cobrem o tempo de acordar.
+          curl --silent --show-error --fail-with-body \
+            --retry 5 --retry-all-errors --retry-delay 20 --max-time 120 \
+            -X POST "${API_URL%/}/v1/internal/jobs/reminders" \
+            -H "X-Job-Secret: $JOBS_SECRET"
+          echo

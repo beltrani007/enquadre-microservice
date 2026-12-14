@@ -41,6 +41,7 @@ export class VerifyMagicLink {
       mfaPending: mfaRequired,
       expiresAt,
       lastUsedAt: now,
+      createdAt: now,
       userAgent: userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
     });
     return { token, expiresAt, mfaRequired };

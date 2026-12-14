@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
+import { AccountModule } from './modules/account/account.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { CalculationsModule } from './modules/calculations/calculations.module';
+import { RateLimitModule } from './shared/rate-limit.module';
 import { SharedModule } from './shared/shared.module';
 import { CompanyModule } from './modules/company/company.module';
 import { ConfigModule, ENV } from './shared/infrastructure/config/config.module';
@@ -49,6 +51,8 @@ export function sanitizeLoggedUrl(url: string): string {
     SharedModule,
     MailModule,
     IdentityModule,
+    // After the identity module: the rate limit counts per session.
+    RateLimitModule,
     CompanyModule,
     PatientsModule,
     InvoicesModule,
@@ -56,6 +60,7 @@ export function sanitizeLoggedUrl(url: string): string {
     DeadlinesModule,
     CalculationsModule,
     RemindersModule,
+    AccountModule,
   ],
   controllers: [HealthController],
 })
