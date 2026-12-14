@@ -57,7 +57,10 @@ import { TotpController } from './presentation/totp.controller';
     {
       provide: IDENTITY_CONFIG,
       inject: [ENV],
-      useFactory: (env: Env): IdentityConfig => ({ appUrl: env.APP_URL }),
+      useFactory: (env: Env): IdentityConfig => ({
+        appUrl: env.APP_URL,
+        magicLinksPerHour: env.MAGIC_LINKS_PER_HOUR,
+      }),
     },
     {
       provide: HTTP_SESSION_OPTIONS,

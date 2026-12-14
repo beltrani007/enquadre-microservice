@@ -28,6 +28,12 @@ export const envSchema = z
     /** `console` prints e-mails (development); `memory` keeps them for tests. */
     /** Shared with the scheduler that calls the daily jobs; the jobs refuse every call without it. */
     JOBS_SECRET: z.string().min(32).optional(),
+    /** Requests per minute per session (or per address without a session). */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    /** Magic links per hour, per e-mail and per address. */
+    MAGIC_LINKS_PER_HOUR: z.coerce.number().int().positive().default(5),
+    /** Proxies in front of the API (1 on Render), so the client address is the real one. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
     MAIL_DRIVER: z.enum(['console', 'memory']).default('console'),
     MAIL_FROM: z.string().min(3).default('PSIEnquadre <no-reply@localhost>'),
   })
