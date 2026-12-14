@@ -43,7 +43,7 @@ describe('calendar feed (PRD RF-14)', () => {
 
   it('escapes text values', () => {
     const feed = renderCalendar([{ uid: 'x', date: '2026-12-21', title: 'a, b; c\\d' }], stamp);
-    expect(feed).toContain('SUMMARY:a\\, b\; c\\\\d\r\n');
+    expect(feed).toContain('SUMMARY:a\\, b\\; c\\\\d\r\n');
   });
 
   it('gives every obligation a generic title, with no amounts or patients', () => {

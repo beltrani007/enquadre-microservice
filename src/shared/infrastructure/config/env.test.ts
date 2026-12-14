@@ -4,6 +4,7 @@ import { loadEnv } from './env';
 const base = {
   DATABASE_URL: 'postgresql://u:s@localhost:5432/db',
   APP_URL: 'http://localhost:5173',
+  API_URL: 'http://localhost:3000',
   ENCRYPTION_KEYS: `1:${Buffer.alloc(32, 7).toString('base64')}`,
 };
 
@@ -26,6 +27,11 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, DATABASE_URL: 'mysql://u:s@localhost/db' })).toThrow(
       /DATABASE_URL/,
     );
+  });
+
+  it('requires the public API URL the calendar links point to', () => {
+    expect(() => loadEnv({ ...base, API_URL: undefined })).toThrow(/API_URL/);
+    expect(() => loadEnv({ ...base, API_URL: 'ftp://api.example.test' })).toThrow(/API_URL/);
   });
 
   it('requires the encryption keys and validates their format', () => {
