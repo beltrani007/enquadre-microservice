@@ -81,7 +81,13 @@ describe('data export (PRD RNF-07)', () => {
     const token = /\/calendar\/(.+)\.ics$/.exec((link.body as { url: string }).url)![1]!;
     expect(text).not.toContain(token);
     expect(text).not.toContain('Alguém de outra conta');
-    for (const secret of ['totpSecret', 'recoveryCode', 'calendarToken', 'tokenHash', 'session']) {
+    for (const secret of [
+      'totpSecret',
+      'recoveryCode',
+      'calendarToken',
+      'tokenHash',
+      'userAgent',
+    ]) {
       expect(text).not.toContain(secret);
     }
   });
