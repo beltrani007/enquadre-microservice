@@ -4,7 +4,7 @@ Backend do **PSIEnquadre**, app que ajuda psicólogas com CNPJ no Simples Nacion
 
 Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continuar pagando 6% e não 15,5%?". Ele também lembra de emitir as notas dos pacientes e de cumprir os prazos fiscais. No MVP, o app calcula, avisa e registra; não emite nota nem transmite declaração.
 
-> **Status:** fases 1 a 5 prontas (fundação, motor fiscal, dados e conta, cadastros, cálculos das telas); fase 6 (prazos e lembretes) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
+> **Status:** fases 1 a 6 prontas (fundação, motor fiscal, dados e conta, cadastros, cálculos das telas, prazos e lembretes); fase 7 (LGPD e deploy) é a próxima. O plano está em [`docs/plano-implementacao.md`](docs/plano-implementacao.md).
 
 ## O que o backend entrega
 
@@ -44,6 +44,7 @@ src/
     bookkeeping/     histórico mensal, previsão de receita, mês fechado
     deadlines/       prazos gerados por regra e o que já foi feito
     calculations/    painel, pró-labore com auditoria, fechamento
+    reminders/       feed de agenda (.ics) e e-mail diário de lembretes
 prisma/              schema e migrations
 ```
 
@@ -70,7 +71,7 @@ O código (identificadores, rotas, comentários, testes e mensagens de commit) �
 Requisitos: Node 22 (`.nvmrc`), pnpm 10 e Docker (ou um Postgres 16 local).
 
 ```bash
-cp .env.example .env   # e preencha ENCRYPTION_KEYS (o comando para gerar está no arquivo)
+cp .env.example .env   # e preencha ENCRYPTION_KEYS e JOBS_SECRET (os comandos para gerar estão no arquivo)
 pnpm install
 pnpm db:up             # Postgres do docker-compose
 pnpm db:migrate        # aplica as migrations
@@ -94,6 +95,16 @@ Login: `POST /v1/auth/magic-link`, `POST /v1/auth/magic-link/verify`, `POST /v1/
 Cadastros: `POST /v1/onboarding`, `GET` e `PATCH /v1/company`, `GET`, `POST` e `PATCH /v1/patients`, `GET /v1/invoices/{mes}` e `PATCH /v1/invoices/{mes}/{pacienteId}`, `GET /v1/monthly-records?from=&to=` e `PUT /v1/monthly-records/{mes}`. Sem faturamento informado, o mês usa a previsão pela soma dos pacientes (sessões × valor).
 
 Telas calculadas: `GET /v1/dashboard/{mes}` (Fator R, anexo, DAS nos dois anexos, economia, pró-labore mínimo, avisos do RF-08, prazos atrasados e dos próximos 30 dias, tarefas do mês e série anual), `GET /v1/pro-labore/{mes}` e `POST /v1/pro-labore/{mes}/payment` (grava o valor pago, marca o prazo como feito e guarda o cálculo auditado numa transação), `GET` e `POST /v1/closing/{mes}` (checklist e Fator R projetado; fechar congela a receita prevista e bloqueia edições do mês).
+
+Prazos (RF-12 e RF-13): `GET /v1/deadlines/{mes}` (itens que vencem no mês, com a data nominal, o ajuste para dia útil e o status), `GET /v1/deadlines/annual?year=` (DMED e DEFIS do ano) e `PUT` ou `DELETE /v1/deadlines/{tipo}/{referencia}/done` (marca ou desmarca como feito; a referência é `AAAA-MM`, ou `AAAA` nos anuais).
+
+Lembretes (RF-14):
+
+- `GET /v1/calendar/link` e `POST /v1/calendar/link/renew` mostram ou renovam o link da agenda. Renovar invalida o link anterior.
+- `GET /v1/calendar/{token}.ics` é público e lista os prazos dos próximos 15 meses, com alarme às 9h da véspera. O token tem 32 bytes aleatórios; no banco ficam só o hash e uma cópia cifrada, e os logs mostram `***` no lugar dele.
+- `POST /v1/internal/jobs/reminders` é o job diário, chamado pelo agendador com o cabeçalho `X-Job-Secret` (igual a `JOBS_SECRET`). Ele manda um e-mail por empresa e momento (véspera ou dia) com os prazos ainda não feitos. Cada lembrete é registrado antes do envio, então rodar o job duas vezes não repete e-mails; se o envio falha, o registro é desfeito e a próxima execução tenta de novo.
+
+Títulos da agenda e e-mails são genéricos ("Pagar o DAS de 11/2026"): sem pacientes, valores ou nome fantasia.
 
 O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
 
