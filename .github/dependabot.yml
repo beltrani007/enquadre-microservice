@@ -7,6 +7,9 @@ updates:
       day: monday
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    # Same wait as minimumReleaseAge in pnpm-workspace.yaml; security updates skip it.
+    cooldown:
+      default-days: 3
     groups:
       nestjs:
         patterns: ['@nestjs/*']
@@ -20,3 +23,5 @@ updates:
       interval: weekly
       day: monday
       timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 3
