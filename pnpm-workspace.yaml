@@ -6,7 +6,8 @@
 minimumReleaseAge: 4320
 
 # Fail the install when a dependency wants to run a build script that is not in
-# onlyBuiltDependencies (package.json), instead of only warning.
+# onlyBuiltDependencies (package.json), instead of only warning. Scripts we refuse
+# go in ignoredBuiltDependencies, such as the @scarf/scarf telemetry from swagger-ui.
 strictDepBuilds: true
 
 # Refuse a version published with weaker trust evidence (provenance, trusted
