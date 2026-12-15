@@ -62,7 +62,7 @@ function useSecurityHeaders(app: INestApplication): void {
     crossOriginResourcePolicy,
   });
   const docs = helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy });
-  app.use((req: Request, res: Response, next: NextFunction) =>
-    (req.path.startsWith(`/${API_PREFIX}/docs`) ? docs : api)(req, res, next),
-  );
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    (req.path.startsWith(`/${API_PREFIX}/docs`) ? docs : api)(req, res, next);
+  });
 }

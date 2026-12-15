@@ -60,12 +60,23 @@ The layout and the migration plan are in `docs/plano-reescrita.md`. Code lives i
 
 ## Dependencies
 
-- Use the latest stable version of every library and GitHub Action. Pre-releases (rc, beta) stay out.
+- Use the latest stable version of every library and GitHub Action that is at least 3 days old (`minimumReleaseAge` in `pnpm-workspace.yaml`, `cooldown` in Dependabot). Pre-releases (rc, beta) stay out. An urgent security fix may skip the wait through `minimumReleaseAgeExclude`; remove the entry once the version is old enough.
 - `pnpm audit --audit-level low` must report nothing; CI fails otherwise. A vulnerable transitive dependency is pinned to a fixed version in `pnpm.overrides` until its parent updates; remove the override once it is no longer needed.
 - A dependency held below its latest major needs a reason written here:
   - `typescript` 6.0: typescript-eslint supports only `<6.1`. Move to 7 when it does.
   - `prisma` and `@prisma/*` 7.10: 8.0 is still a release candidate.
 - Dependabot opens weekly update PRs for npm packages and GitHub Actions.
+
+## Security checks
+
+Security is a merge requirement, not a follow-up:
+
+- Every pull request passes CodeQL (`security-extended`, for TypeScript and for the workflows), the dependency review (any severity), `pnpm audit --audit-level low`, ESLint with `strictTypeChecked` and `eslint-plugin-security`, and zizmor on `.github/workflows`. A finding is fixed, not suppressed; a suppression needs a comment with the reason and the user's agreement.
+- No non-null assertions (`!`) in `src`: use `required()` from `src/shared/domain/required.ts`, which throws instead of letting `undefined` through.
+- GitHub Actions are pinned by full commit SHA with the version in a comment (`uses: owner/action@<sha> # v1.2.3`), checkouts use `persist-credentials: false`, and each job declares only the permissions it needs, each with a comment. Container images are pinned by digest.
+- Dependencies install only from the registry (`blockExoticSubdeps`), never weaken their provenance (`trustPolicy: no-downgrade`), and run build scripts only when listed in `pnpm.onlyBuiltDependencies` (`strictDepBuilds`).
+- Before adding a dependency, prefer the standard library or an existing one. If it is needed, check that it is maintained, widely used and published with provenance, and say why in the pull request.
+- Secrets only in Render, in GitHub environments or in a local `.env`: never in code, tests, logs, issues or pull requests. Vulnerabilities are reported as `SECURITY.md` describes.
 
 ## Git and pull requests
 

@@ -16,6 +16,7 @@ import {
   OBLIGATION_STATUS_REPOSITORY,
   type ObligationStatusRepository,
 } from './ports/obligation-status.repository';
+import { required } from '../../../shared/domain/required';
 
 /** Marks an obligation as done, or undoes the mark (PRD RF-13). */
 @Injectable()
@@ -45,6 +46,6 @@ export class SetObligationStatus {
       await this.statuses.unmarkDone(company.id, deadline);
     }
     const marks = done ? [{ type: deadline.type, reference, doneAt: now }] : [];
-    return withDetails([deadline], marks, day)[0]!;
+    return required(withDetails([deadline], marks, day)[0], 'deadline details');
   }
 }

@@ -9,8 +9,12 @@ describe('months', () => {
   });
 
   it('refuses a month outside the allowed range', () => {
-    expect(() => assertMonthInRange('2026-12', '2026-01', '2026-12')).not.toThrow();
-    expect(() => assertMonthInRange('2027-01', '2026-01', '2026-12')).toThrow(
+    expect(() => {
+      assertMonthInRange('2026-12', '2026-01', '2026-12');
+    }).not.toThrow();
+    expect(() => {
+      assertMonthInRange('2027-01', '2026-01', '2026-12');
+    }).toThrow(
       new DomainError('invalid', 'month_out_of_range', {
         allowed: { from: '2026-01', to: '2026-12' },
       }),

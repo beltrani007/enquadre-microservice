@@ -18,6 +18,8 @@ jobs:
     name: Enviar lembretes
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The secrets live in this environment, which only the main branch may use.
+    environment: reminders
     steps:
       - name: Chamar POST /v1/internal/jobs/reminders
         env:
@@ -25,7 +27,7 @@ jobs:
           JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
         run: |
           if [ -z "$API_URL" ] || [ -z "$JOBS_SECRET" ]; then
-            echo "::error::Configure os secrets API_URL e JOBS_SECRET do repositório (docs/operacao.md)."
+            echo "::error::Configure os secrets API_URL e JOBS_SECRET do environment reminders (docs/operacao.md)."
             exit 1
           fi
           # A API no plano gratuito pode estar dormindo: as tentativas cobrem o tempo de acordar.

@@ -56,9 +56,10 @@ O primeiro comando gera o `ENCRYPTION_KEYS`; o segundo, o `JOBS_SECRET`. Use val
 
 ### 5. Lembretes diários (GitHub Actions)
 
-1. Em **Settings > Secrets and variables > Actions** do repositório, crie os secrets `API_URL` (`https://api.seudominio.com.br`) e `JOBS_SECRET` (o mesmo do serviço de produção no Render). Os lembretes rodam só em produção.
-2. Em **Actions > Lembretes diários > Run workflow**, rode uma vez à mão. A resposta esperada é `{"sent":0,"failed":0}` enquanto nenhum prazo estiver na véspera ou no dia.
-3. O GitHub só roda agendamentos do branch padrão e pode atrasar alguns minutos. Repetir a execução não duplica e-mails: cada lembrete é registrado antes do envio.
+1. Em **Settings > Environments**, crie o environment `reminders`. Em **Deployment branches and tags**, escolha **Selected branches** e permita só a `main`: assim nenhum outro branch lê os secrets.
+2. Nesse environment, crie os secrets `API_URL` (`https://api.seudominio.com.br`) e `JOBS_SECRET` (o mesmo do serviço de produção no Render). Os lembretes rodam só em produção.
+3. Em **Actions > Lembretes diários > Run workflow**, rode uma vez à mão. A resposta esperada é `{"sent":0,"failed":0}` enquanto nenhum prazo estiver na véspera ou no dia.
+4. O GitHub só roda agendamentos do branch padrão e pode atrasar alguns minutos. Repetir a execução não duplica e-mails: cada lembrete é registrado antes do envio.
 
 ### 6. Monitor (UptimeRobot)
 
@@ -81,7 +82,7 @@ O primeiro comando gera o `ENCRYPTION_KEYS`; o segundo, o `JOBS_SECRET`. Use val
 | `APP_URL`               | `https://app.seudominio.com.br`            | Destino dos magic links e única origem aceita pelo CORS                   |
 | `API_URL`               | `https://api.seudominio.com.br`            | Base dos links da agenda                                                  |
 | `ENCRYPTION_KEYS`       | secreta                                    | `versão:base64`, separadas por vírgula; a maior versão cifra              |
-| `JOBS_SECRET`           | secreta, obrigatória                       | Ao menos 32 caracteres; igual ao secret do GitHub Actions                 |
+| `JOBS_SECRET`           | secreta, obrigatória                       | Ao menos 32 caracteres; igual ao do environment `reminders`               |
 | `MAIL_DRIVER`           | `resend`                                   | `console` e `memory` são recusados em produção                            |
 | `RESEND_API_KEY`        | secreta                                    | Obrigatória com `resend`                                                  |
 | `MAIL_FROM`             | `PSIEnquadre <no-reply@seudominio.com.br>` | Precisa ser do domínio verificado; o padrão de desenvolvimento é recusado |
@@ -113,12 +114,12 @@ Ainda não há um comando que recifre tudo com a chave nova. Até existir, a cha
 
 ### Outros segredos
 
-| Segredo          | Como trocar                                                                                                                    |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `JOBS_SECRET`    | Gere um novo, troque no Render e no secret do GitHub. Até os dois baterem, o job responde 401 e o lembrete sai no dia seguinte |
-| `RESEND_API_KEY` | Crie uma chave nova no Resend, troque no Render e revogue a antiga                                                             |
-| `DATABASE_URL`   | Troque a senha do papel no Neon (**Roles > Reset password**) e atualize no Render e no `MIGRATION_DATABASE_URL` do GitHub      |
-| Sessões          | Para desconectar todo mundo, no SQL Editor do Neon: `DELETE FROM sessions;`                                                    |
+| Segredo          | Como trocar                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JOBS_SECRET`    | Gere um novo, troque no Render e no environment `reminders` do GitHub. Até os dois baterem, o job responde 401 e o lembrete sai no dia seguinte |
+| `RESEND_API_KEY` | Crie uma chave nova no Resend, troque no Render e revogue a antiga                                                                              |
+| `DATABASE_URL`   | Troque a senha do papel no Neon (**Roles > Reset password**) e atualize no Render e no `MIGRATION_DATABASE_URL` do GitHub                       |
+| Sessões          | Para desconectar todo mundo, no SQL Editor do Neon: `DELETE FROM sessions;`                                                                     |
 
 ## Backup e restauração (Neon)
 

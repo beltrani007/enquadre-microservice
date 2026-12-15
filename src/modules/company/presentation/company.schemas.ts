@@ -38,7 +38,7 @@ export const onboardingSchema = z.strictObject({
     .array(historyMonthSchema)
     .max(24)
     .refine((months) => new Set(months.map((m) => m.month)).size === months.length, {
-      message: 'Each month can appear only once',
+      error: 'Each month can appear only once',
     }),
 });
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
