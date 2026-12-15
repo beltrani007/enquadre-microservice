@@ -1,5 +1,6 @@
 import type { Cipher } from '../../application/cipher';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { required } from '../../domain/required';
 
 const ALGORITHM = 'aes-256-gcm';
 const NONCE_BYTES = 12;
@@ -25,7 +26,7 @@ export function parseEncryptionKeys(value: string): Map<number, Buffer> {
     if (!Number.isSafeInteger(version) || version < 1) {
       throw new Error('Encryption key version must be a positive integer');
     }
-    const key = Buffer.from(match[2]!, 'base64');
+    const key = Buffer.from(required(match[2], 'key'), 'base64');
     if (key.length !== KEY_BYTES) throw new Error('Each encryption key must have 32 bytes');
     if (keys.has(version)) throw new Error(`Encryption key version ${version} is duplicate`);
     keys.set(version, key);
@@ -64,8 +65,8 @@ export class EncryptionService implements Cipher {
     const match = /^v(\d+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(encrypted);
     if (!match) throw new Error('Encrypted value has an invalid format');
     const key = this.key(Number(match[1]));
-    const nonce = Buffer.from(match[2]!, 'base64url');
-    const data = Buffer.from(match[3]!, 'base64url');
+    const nonce = Buffer.from(required(match[2], 'nonce'), 'base64url');
+    const data = Buffer.from(required(match[3], 'ciphertext'), 'base64url');
     if (nonce.length !== NONCE_BYTES || data.length < TAG_BYTES) {
       throw new Error('Encrypted value has an invalid format');
     }

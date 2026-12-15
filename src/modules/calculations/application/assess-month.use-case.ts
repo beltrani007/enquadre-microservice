@@ -15,6 +15,7 @@ import {
 } from '../../bookkeeping/application/resolve-monthly-records.use-case';
 import { GetCompany, type Company } from '../../company/application/get-company.use-case';
 import { assessmentInput } from '../domain/assessment-input';
+import { required } from '../../../shared/domain/required';
 
 export interface MonthAssessment {
   company: Company;
@@ -53,7 +54,12 @@ export class AssessMonth {
       proLaboreCents,
     );
     try {
-      return { company, record: months.at(-1)!, input, assessment: assessMonth(input) };
+      return {
+        company,
+        record: required(months.at(-1), 'month record'),
+        input,
+        assessment: assessMonth(input),
+      };
     } catch (error) {
       if (error instanceof TaxEngineError) throw new DomainError('unprocessable', error.code);
       throw error;

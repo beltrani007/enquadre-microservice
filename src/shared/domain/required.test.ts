@@ -9,7 +9,9 @@ describe('required', () => {
   });
 
   it('fails loudly, naming what was missing, instead of passing undefined along', () => {
-    expect(() => required(undefined, 'resolved month')).toThrow('Missing resolved month');
+    expect(() => {
+      required(undefined, 'resolved month');
+    }).toThrow('Missing resolved month');
     expect(() => required(null, 'nonce')).toThrow('Missing nonce');
   });
 });

@@ -15,6 +15,7 @@ import {
 } from './ports/monthly-record.repository';
 import { AssertMonthOpen } from './assert-month-open.use-case';
 import { ResolveMonthlyRecords } from './resolve-monthly-records.use-case';
+import { required } from '../../../shared/domain/required';
 
 /** Corrects a month that has started: revenue, pró-labore, other payroll and the actual DAS. */
 @Injectable()
@@ -35,6 +36,6 @@ export class UpdateMonthlyRecord {
     await this.assertOpen.execute(company.id, month);
     await this.records.upsert(company.id, month, updateChanges(update));
     const [resolved] = await this.resolve.execute(company, [month]);
-    return resolved!;
+    return required(resolved, 'resolved month');
   }
 }
