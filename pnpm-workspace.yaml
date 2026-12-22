@@ -1,0 +1,18 @@
+# pnpm settings for the supply chain (this repository has a single package).
+
+# Only install versions published at least 3 days ago (in minutes). Most malicious
+# releases are caught and pulled within that window. For an urgent security fix,
+# list the package in minimumReleaseAgeExclude, then remove it once it is old enough.
+minimumReleaseAge: 4320
+
+# Fail the install when a dependency wants to run a build script that is not in
+# onlyBuiltDependencies (package.json), instead of only warning. Scripts we refuse
+# go in ignoredBuiltDependencies, such as the @scarf/scarf telemetry from swagger-ui.
+strictDepBuilds: true
+
+# Refuse a version published with weaker trust evidence (provenance, trusted
+# publishing) than earlier versions of the same package: a sign of a hijacked account.
+trustPolicy: no-downgrade
+
+# Transitive dependencies may only come from the registry, never from git or a URL.
+blockExoticSubdeps: true

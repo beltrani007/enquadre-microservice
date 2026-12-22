@@ -41,7 +41,9 @@ const strFromU8 = (bytes: Uint8Array) =>
 function binary(res: request.Response, callback: (err: Error | null, body: Buffer) => void) {
   const chunks: Buffer[] = [];
   res.on('data', (chunk: Buffer) => chunks.push(chunk));
-  res.on('end', () => callback(null, Buffer.concat(chunks)));
+  res.on('end', () => {
+    callback(null, Buffer.concat(chunks));
+  });
 }
 
 describe('data export (PRD RNF-07)', () => {

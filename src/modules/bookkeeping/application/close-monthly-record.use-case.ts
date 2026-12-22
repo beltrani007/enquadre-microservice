@@ -7,6 +7,7 @@ import {
   type MonthlyRecordRepository,
 } from './ports/monthly-record.repository';
 import { ResolveMonthlyRecords } from './resolve-monthly-records.use-case';
+import { required } from '../../../shared/domain/required';
 
 /** Closes a month, freezing a forecast revenue; joins the caller's unit of work. */
 @Injectable()
@@ -21,6 +22,10 @@ export class CloseMonthlyRecord {
       this.records.find(company.id, month),
       this.resolve.execute(company, [month]),
     ]);
-    await this.records.upsert(company.id, month, closingChanges(record, resolved!, closedAt));
+    await this.records.upsert(
+      company.id,
+      month,
+      closingChanges(record, required(resolved, 'resolved month'), closedAt),
+    );
   }
 }
