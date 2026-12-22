@@ -162,7 +162,7 @@ Até a fase 7 o paciente era só um apelido (RF-09). As telas Novo paciente e Co
 
 - Acesso e portabilidade: a exportação traz todos os campos decifrados, para a psicóloga atender um pedido do paciente.
 - Correção: `PATCH /pacientes/{id}` troca qualquer campo.
-- Eliminação: `DELETE /pacientes/{id}/dados-pessoais` apaga nome, CPF e pagador e arquiva o paciente. Ficam só as sessões e os valores dos meses, que o cálculo fiscal dos anos seguintes usa e que a lei manda guardar (art. 16, I). A nota emitida continua no Emissor Nacional, que não depende do app.
+- Eliminação: `DELETE /pacientes/{id}/dados-pessoais` apaga nome, CPF e pagador e arquiva o paciente. Ficam só as sessões e os valores dos meses, que o cálculo fiscal dos anos seguintes usa e que a lei manda guardar (art. 16, I). A nota emitida continua no Emissor Nacional, que não depende do app. Os dados apagados ainda ficam nos backups do Neon até a janela de restauração passar, como na exclusão da conta; uma restauração precisa repetir as eliminações feitas depois do backup.
 - A exclusão da conta continua apagando tudo em cascata.
 
 ## Lembretes, agenda e jobs
