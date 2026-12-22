@@ -16,15 +16,15 @@ Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continua
 
 ## Stack
 
-| Camada               | Escolha                                                                      |
-| -------------------- | ---------------------------------------------------------------------------- |
-| Linguagem            | TypeScript (strict)                                                          |
-| API                  | NestJS, REST com contrato OpenAPI                                            |
-| Banco                | PostgreSQL com Prisma                                                        |
-| Testes               | Vitest, fast-check, Testcontainers, Supertest                                |
-| Hospedagem do piloto | Render (API) e Neon (Postgres), os dois nos EUA (leste), em planos gratuitos |
-| Agendamento          | GitHub Actions agendado                                                      |
-| E-mail               | Resend ou Brevo, plano gratuito                                              |
+| Camada               | Escolha                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| Linguagem            | TypeScript (strict)                                                                |
+| API                  | NestJS, REST com contrato OpenAPI                                                  |
+| Banco                | PostgreSQL com Prisma                                                              |
+| Testes               | Vitest, fast-check, Testcontainers, Supertest                                      |
+| Hospedagem do piloto | Cloud Run (API) e Neon (Postgres), os dois em São Paulo; front no Firebase Hosting |
+| Agendamento          | GitHub Actions agendado                                                            |
+| E-mail               | Resend ou Brevo, plano gratuito                                                    |
 
 O frontend (PWA) fica em outro repositório e consome esta API pelo OpenAPI.
 
@@ -118,7 +118,7 @@ O desenvolvimento segue TDD e as convenções do [`CLAUDE.md`](CLAUDE.md).
 ## Documentação
 
 - [Plano de implementação](docs/plano-implementacao.md): decisões, modelo de dados, API, segurança, fases e pendências.
-- [Deploy contínuo](docs/deploy.md): como um merge chega ao staging e à produção, configuração do Render, do Neon e do GitHub, e o que fazer quando um deploy falha.
+- [Deploy contínuo](docs/deploy.md): como um merge chega ao staging e à produção, configuração do Google Cloud, do Neon e do GitHub, e o que fazer quando um deploy falha.
 - [Roteiro de operação](docs/operacao.md): domínio, e-mail, lembretes diários, monitor, variáveis, troca de chaves e restauração.
 
 ## Aviso

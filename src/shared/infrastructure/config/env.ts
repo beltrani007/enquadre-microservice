@@ -35,7 +35,7 @@ export const envSchema = z
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
     /** Magic links per hour, per e-mail and per address. */
     MAGIC_LINKS_PER_HOUR: z.coerce.number().int().positive().default(5),
-    /** Proxies in front of the API (1 on Render), so the client address is the real one. */
+    /** Proxies in front of the API (1 on Cloud Run), so the client address is the real one. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
     /** `console` prints e-mails (development), `memory` keeps them (tests), `resend` sends them. */
     MAIL_DRIVER: z.enum(['console', 'memory', 'resend']).default('console'),
