@@ -2,6 +2,7 @@ import type { MailMessage } from '../../../shared/application/mailer';
 import type { IsoDate } from '../../../tax-engine';
 import { deadlineTitle } from '../domain/calendar-feed';
 import type { DueReminder, ReminderMoment } from '../domain/due-reminders';
+import { required } from '../../../shared/domain/required';
 
 const displayDate = (date: IsoDate) => `${date.slice(8)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 
@@ -18,7 +19,7 @@ export function reminderMessage(
   const count = reminders.length;
   const when = moment === 'same_day' ? 'hoje' : 'amanhã';
   const verb = count === 1 ? 'prazo vence' : 'prazos vencem';
-  const dueDate = reminders[0]!.dueDate;
+  const dueDate = required(reminders[0], 'reminder').dueDate;
   return {
     to,
     subject: `PSIEnquadre: ${count} ${verb} ${when}`,
