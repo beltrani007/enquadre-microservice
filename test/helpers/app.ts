@@ -67,7 +67,7 @@ export async function login(t: TestApp, email: string): Promise<string> {
 
 export function sessionCookieFrom(res: request.Response): string {
   const header = res.headers['set-cookie'] as unknown as string[] | undefined;
-  const cookie = header?.find((value) => value.startsWith('enquadre_session='));
+  const cookie = header?.find((value) => value.startsWith('__session='));
   if (!cookie) throw new Error('No session cookie in the response');
   return cookie.split(';')[0]!;
 }

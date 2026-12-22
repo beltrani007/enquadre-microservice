@@ -46,7 +46,7 @@ describe('account deletion (PRD RNF-03)', () => {
 
     const res = await request(t.server).delete('/v1/account').set('Cookie', cookie).expect(204);
 
-    expect(String(res.headers['set-cookie'])).toContain('enquadre_session=;');
+    expect(String(res.headers['set-cookie'])).toContain('__session=;');
     expect(await t.prisma.user.findUnique({ where: { email } })).toBeNull();
     const where = { companyId };
     expect(await t.prisma.company.count({ where: { id: companyId } })).toBe(0);
