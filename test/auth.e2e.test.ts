@@ -70,9 +70,7 @@ describe('POST /v1/auth/magic-link/verify', () => {
 
     expect(res.body).toEqual({ mfaRequired: false });
     const setCookie = (res.headers['set-cookie'] as unknown as string[])[0];
-    expect(setCookie).toMatch(
-      /^enquadre_session=[\w-]+; Path=\/; Expires=.+; HttpOnly; SameSite=Lax$/,
-    );
+    expect(setCookie).toMatch(/^__session=[\w-]+; Path=\/; Expires=.+; HttpOnly; SameSite=Lax$/);
     expect(await t.prisma.user.count({ where: { email } })).toBe(1);
   });
 
@@ -178,7 +176,7 @@ describe('sessions', () => {
     expect(contract.components.securitySchemes['session']).toEqual({
       type: 'apiKey',
       in: 'cookie',
-      name: 'enquadre_session',
+      name: '__session',
     });
     expect(contract.paths['/v1/auth/me']?.['get']?.security).toEqual([{ session: [] }]);
     expect(contract.paths['/v1/auth/totp/setup']?.['post']?.security).toEqual([{ session: [] }]);

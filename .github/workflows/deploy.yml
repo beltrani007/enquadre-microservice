@@ -1,0 +1,83 @@
+name: Deploy
+
+# Reusable: deploys one commit to one environment (staging or production).
+# Called by cd.yml. Secrets and variables come from the GitHub environment.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment (staging or production)
+        type: string
+        required: true
+      sha:
+        description: Full SHA of the commit to deploy (its migrations run first)
+        type: string
+        required: true
+      image:
+        description: Image to deploy, pinned by digest (name@sha256:...)
+        type: string
+        required: true
+
+permissions:
+  contents: read # checkout
+  id-token: write # sign in to Google Cloud with Workload Identity Federation
+
+jobs:
+  deploy:
+    name: Deploy em ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    # One deploy at a time per environment. Never cancel one halfway: it may be
+    # between the migrations and the switch of the code.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The seed runs from dist/, like in production.
+      - run: pnpm build
+
+      # Migrations run before the new code goes live, so every migration must also
+      # work with the code that is live now (see docs/deploy.md, "Migrations").
+      - name: Migrations e tabelas fiscais
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret MIGRATION_DATABASE_URL ausente no environment $DEPLOY_ENVIRONMENT."
+            exit 1
+          fi
+          pnpm db:deploy
+
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Deploy no Cloud Run, smoke test e rollback se preciso
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          CLOUD_RUN_REGION: southamerica-east1
+          CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+          DEPLOY_IMAGE: ${{ inputs.image }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+        run: node scripts/deploy/cli.mts
+
+      - name: Resumo do deploy
+        if: always() && hashFiles('deploy-summary.md') != ''
+        run: cat deploy-summary.md >> "$GITHUB_STEP_SUMMARY"

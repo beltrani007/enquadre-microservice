@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadEnv } from './env';
+import { loadDatabaseEnv, loadEnv } from './env';
 
 const base = {
   DATABASE_URL: 'postgresql://u:s@localhost:5432/db',
@@ -82,5 +82,29 @@ describe('loadEnv', () => {
     expect(loadEnv({ ...base, MAIL_DRIVER: 'resend', RESEND_API_KEY: 're_key' })).toMatchObject({
       MAIL_DRIVER: 'resend',
     });
+  });
+});
+
+describe('loadDatabaseEnv', () => {
+  // Migrations and the tax table seed run in the deploy pipeline, which holds the
+  // database URL but none of the application secrets.
+  it('needs only DATABASE_URL', () => {
+    expect(loadDatabaseEnv({ DATABASE_URL: base.DATABASE_URL })).toEqual({
+      DATABASE_URL: base.DATABASE_URL,
+    });
+  });
+
+  it('does not return the other variables', () => {
+    expect(Object.keys(loadDatabaseEnv(base))).toEqual(['DATABASE_URL']);
+  });
+
+  it('refuses to run without DATABASE_URL and names the variable', () => {
+    expect(() => loadDatabaseEnv({})).toThrow(/DATABASE_URL/);
+  });
+
+  it('refuses a DATABASE_URL that is not Postgres', () => {
+    expect(() => loadDatabaseEnv({ DATABASE_URL: 'mysql://u:s@localhost/db' })).toThrow(
+      /DATABASE_URL/,
+    );
   });
 });

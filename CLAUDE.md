@@ -39,6 +39,12 @@ Run `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - Patient nicknames, the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database. Tokens are stored only as SHA-256 hashes.
 - Logs, e-mails and the calendar feed never contain patient data, full e-mail addresses, cookies or tokens.
 
+## Deploy
+
+- Every merge to `main` with green CI goes to staging and, after an approval, to production (`.github/workflows/cd.yml`, `docs/deploy.md`). The API runs on Cloud Run and the database on Neon, both in São Paulo (`southamerica-east1`): patient data stays in Brazil. The web app is on Firebase Hosting, which forwards `/v1` to the API and passes only the `__session` cookie.
+- Migrations run before the new code goes live and are not undone by a rollback, so every migration must work with the code that is live now: add before you require, stop using before you drop.
+- The deploy code lives in `scripts/deploy/` as `.mts` files that Node runs directly; it follows the same TDD rule and is tested in `test/unit/deploy/`.
+
 ## Clean architecture
 
 The layout and the migration plan are in `docs/plano-reescrita.md`. Code lives in `src/shared/` (cross-cutting) and `src/modules/<context>/`, each split in four layers; dependencies point inwards and `eslint.architecture.mjs` enforces it:
@@ -76,7 +82,7 @@ Security is a merge requirement, not a follow-up:
 - GitHub Actions are pinned by full commit SHA with the version in a comment (`uses: owner/action@<sha> # v1.2.3`), checkouts use `persist-credentials: false`, and each job declares only the permissions it needs, each with a comment. Container images are pinned by digest.
 - Dependencies install only from the registry (`blockExoticSubdeps`), never weaken their provenance (`trustPolicy: no-downgrade`), and run build scripts only when listed in `pnpm.onlyBuiltDependencies` (`strictDepBuilds`).
 - Before adding a dependency, prefer the standard library or an existing one. If it is needed, check that it is maintained, widely used and published with provenance, and say why in the pull request.
-- Secrets only in Render, in GitHub environments or in a local `.env`: never in code, tests, logs, issues or pull requests. Vulnerabilities are reported as `SECURITY.md` describes.
+- Secrets only in Google Secret Manager, in GitHub environments or in a local `.env`: never in code, tests, logs, issues or pull requests. Vulnerabilities are reported as `SECURITY.md` describes.
 
 ## Git and pull requests
 

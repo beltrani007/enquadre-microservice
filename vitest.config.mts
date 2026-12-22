@@ -14,8 +14,8 @@ export default defineConfig({
     outputFile: { junit: 'reports/junit.xml' },
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
-      exclude: ['src/main.ts', 'src/generated/**', 'src/**/*.test.ts'],
+      include: ['src/**/*.ts', 'scripts/**/*.mts'],
+      exclude: ['src/main.ts', 'src/generated/**', 'src/**/*.test.ts', 'scripts/deploy/cli.mts'],
       reporter: ['text-summary', 'html', 'lcov', 'json-summary'],
       reportsDirectory: 'coverage',
       // Piso geral, e um piso mais alto para o motor fiscal: um erro nele custa

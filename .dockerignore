@@ -1,0 +1,13 @@
+# Only what the Dockerfile copies matters; keep secrets and local state out.
+.env
+.env.*
+# Credentials file that google-github-actions/auth writes to the workspace in the CD.
+gha-creds-*.json
+.git
+.github
+node_modules
+dist
+coverage
+test
+docs
+*.md

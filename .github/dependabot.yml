@@ -25,3 +25,12 @@ updates:
       timezone: America/Sao_Paulo
     cooldown:
       default-days: 3
+  # The base image of the Dockerfile, pinned by digest.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 3

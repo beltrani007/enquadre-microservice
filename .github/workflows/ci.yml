@@ -187,10 +187,60 @@ jobs:
         run: pnpm audit --audit-level low
 
   # Job único para a proteção da branch main: exija só "CI ok" como check obrigatório.
+  image:
+    name: Imagem Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # Fixed by digest; Dependabot (docker) does not see service images, so update it by hand.
+        image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+        env:
+          POSTGRES_USER: enquadre
+          POSTGRES_PASSWORD: enquadre
+          POSTGRES_DB: enquadre
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U enquadre"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t enquadre-api:ci .
+      # The image the CD deploys, run in production mode the way Cloud Run runs it.
+      - name: Sobe a imagem e chama /health
+        run: |
+          docker run -d --name api --network host \
+            -e PORT=8080 \
+            -e DATABASE_URL=postgresql://enquadre:enquadre@localhost:5432/enquadre \
+            -e APP_URL=https://app.example.test \
+            -e API_URL=https://app.example.test \
+            -e ENCRYPTION_KEYS="1:$(openssl rand -base64 32)" \
+            -e JOBS_SECRET="$(openssl rand -base64 32)" \
+            -e MAIL_DRIVER=resend \
+            -e RESEND_API_KEY=re_ci_placeholder \
+            -e MAIL_FROM='PSIEnquadre <no-reply@example.test>' \
+            enquadre-api:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:8080/health
+          curl -fsS http://localhost:8080/health/db
+          echo
+          test "$(docker exec api id -u)" != "0" || { echo "::error::A imagem roda como root."; exit 1; }
+          echo "Imagem ok"
+      - name: Logs da API
+        if: failure()
+        run: docker logs api
+
   ci-ok:
     name: CI ok
     if: always()
-    needs: [lint, typecheck, test, build, audit]
+    needs: [lint, typecheck, test, build, image, audit]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

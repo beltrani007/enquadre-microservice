@@ -17,7 +17,7 @@ export const API_PREFIX = 'v1';
 export function configureApp(app: INestApplication): INestApplication {
   const env = app.get<Env>(ENV);
   const express = app as NestExpressApplication;
-  // Behind Render's proxy, req.ip must be the client, not the proxy (rate limits).
+  // Behind the Cloud Run proxy, req.ip must be the client, not the proxy (rate limits).
   express.set('trust proxy', env.TRUST_PROXY_HOPS);
   express.disable('x-powered-by');
   useSecurityHeaders(app);
