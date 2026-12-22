@@ -1,7 +1,7 @@
 /**
  * Checks a freshly deployed API from the outside: it is up (/health) and it
- * reaches its database (/health/db). Retries cover the cold start of a free
- * Render instance and the switch from the old instance to the new one.
+ * reaches its database (/health/db). Retries cover the cold start of a revision
+ * that scaled to zero.
  */
 
 const ROUTES = ['/health', '/health/db'] as const;
