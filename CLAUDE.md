@@ -36,7 +36,8 @@ Run `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - `src/tax-engine` is pure TypeScript: no NestJS, Prisma, generated code, I/O or logging. ESLint enforces it. Tax values live in the versioned JSON tables, never in code.
 - Money is integer cents everywhere (database, API, engine); decimal.js only for intermediate math. Months are `YYYY-MM`.
 - Every query on company data filters by the company of the session; never trust an id from the client alone.
-- Patient nicknames, the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database. Tokens are stored only as SHA-256 hashes.
+- Patient personal data (name, CPF, payer), the TOTP secret and the calendar token are encrypted with AES-256-GCM before they reach the database, each field with its own cipher context. Tokens are stored only as SHA-256 hashes.
+- Patient data follows the LGPD rules in `docs/plano-implementacao.md` ("Dados dos pacientes"): collect only what the NFS-e, the receipt and the DMED need, never clinical data; answer with the CPF masked except in the invoice recipient; keep it out of logs, errors, e-mails and the calendar; a new field of patient data is encrypted and covered by the privacy test.
 - Logs, e-mails and the calendar feed never contain patient data, full e-mail addresses, cookies or tokens.
 
 ## Deploy

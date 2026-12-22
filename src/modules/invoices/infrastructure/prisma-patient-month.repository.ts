@@ -15,6 +15,7 @@ function toPatientMonth(row: PatientMonthRow): PatientMonth {
     sessions: row.sessions,
     sessionFeeCents: row.sessionFeeCents,
     invoiceIssuedAt: row.invoiceIssuedAt,
+    invoiceNumber: row.invoiceNumber,
     receiptIssuedAt: row.receiptIssuedAt,
   };
 }

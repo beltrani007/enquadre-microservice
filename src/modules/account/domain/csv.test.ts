@@ -42,12 +42,17 @@ const data: AccountData = {
   patients: [
     {
       id: 'p1',
-      nickname: 'Ana',
+      name: 'Ana',
+      cpf: '12345678909',
+      payer: { name: 'Maria', cpf: null },
+      startDate: '2026-12-01',
+      frequency: 'weekly',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse',
       status: 'active',
       createdAt: new Date('2026-12-02T10:00:00Z'),
+      erasedAt: null,
     },
   ],
   patientMonths: [],
@@ -73,8 +78,9 @@ describe('accountCsvFiles', () => {
     for (const file of files) expect(file.content.startsWith('\uFEFF')).toBe(true);
     const patients = files.find((f) => f.name === 'patients.csv')!.content;
     expect(patients).toBe(
-      '\uFEFFid,nickname,sessionFeeCents,defaultSessionsPerMonth,documentType,status,createdAt\r\n' +
-        'p1,Ana,20000,4,nfse,active,2026-12-02T10:00:00.000Z\r\n',
+      '\uFEFFid,name,cpf,payerName,payerCpf,startDate,frequency,sessionFeeCents,' +
+        'defaultSessionsPerMonth,documentType,status,createdAt,erasedAt\r\n' +
+        'p1,Ana,12345678909,Maria,,2026-12-01,weekly,20000,4,nfse,active,2026-12-02T10:00:00.000Z,\r\n',
     );
     expect(files.find((f) => f.name === 'company.csv')!.content).toMatch(/^\uFEFFtradeName,/);
   });

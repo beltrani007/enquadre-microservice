@@ -4,18 +4,19 @@ import { totalCents, type DocumentType, type PatientMonth } from './patient-mont
 /** What the checklist shows of a patient. */
 export interface ChecklistPatient {
   id: string;
-  nickname: string;
+  name: string;
   documentType: DocumentType;
 }
 
 export interface ChecklistItem {
   patientId: string;
-  nickname: string;
+  name: string;
   documentType: DocumentType;
   sessions: number;
   sessionFeeCents: number;
   totalCents: number;
   invoiceIssuedAt: Date | null;
+  invoiceNumber: string | null;
   receiptIssuedAt: Date | null;
 }
 
@@ -30,19 +31,20 @@ export interface Checklist {
 export function checklistItem(row: PatientMonth, patient: ChecklistPatient): ChecklistItem {
   return {
     patientId: row.patientId,
-    nickname: patient.nickname,
+    name: patient.name,
     documentType: patient.documentType,
     sessions: row.sessions,
     sessionFeeCents: row.sessionFeeCents,
     totalCents: totalCents(row),
     invoiceIssuedAt: row.invoiceIssuedAt,
+    invoiceNumber: row.invoiceNumber,
     receiptIssuedAt: row.receiptIssuedAt,
   };
 }
 
-/** The month's items by nickname, the total and what is still to issue. */
+/** The month's items by name, the total and what is still to issue. */
 export function buildChecklist(month: YearMonth, items: readonly ChecklistItem[]): Checklist {
-  const sorted = [...items].sort((a, b) => a.nickname.localeCompare(b.nickname, 'pt-BR'));
+  const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   // A month without sessions has nothing to issue.
   const billable = sorted.filter((i) => i.sessions > 0);
   return {

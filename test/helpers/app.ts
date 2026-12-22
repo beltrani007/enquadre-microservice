@@ -139,12 +139,12 @@ export async function decemberScreenUser(t: TestApp, email: string) {
     })),
   });
   await createPatient(t, cookie, {
-    nickname: 'Ana',
+    name: 'Ana',
     sessionFeeCents: 40_000,
     defaultSessionsPerMonth: 16,
   });
   await createPatient(t, cookie, {
-    nickname: 'Bia',
+    name: 'Bia',
     sessionFeeCents: 40_000,
     defaultSessionsPerMonth: 12,
   });

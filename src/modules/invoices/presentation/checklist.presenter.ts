@@ -4,12 +4,13 @@ import type { DocumentType } from '../domain/patient-month';
 
 export interface ChecklistItemResponse {
   patientId: string;
-  nickname: string;
+  name: string;
   documentType: DocumentType;
   sessions: number;
   sessionFeeCents: number;
   totalCents: number;
   invoiceIssuedAt: string | null;
+  invoiceNumber: string | null;
   receiptIssuedAt: string | null;
 }
 
@@ -24,12 +25,13 @@ export interface ChecklistResponse {
 export function presentChecklistItem(item: ChecklistItem): ChecklistItemResponse {
   return {
     patientId: item.patientId,
-    nickname: item.nickname,
+    name: item.name,
     documentType: item.documentType,
     sessions: item.sessions,
     sessionFeeCents: item.sessionFeeCents,
     totalCents: item.totalCents,
     invoiceIssuedAt: item.invoiceIssuedAt?.toISOString() ?? null,
+    invoiceNumber: item.invoiceNumber,
     receiptIssuedAt: item.receiptIssuedAt?.toISOString() ?? null,
   };
 }

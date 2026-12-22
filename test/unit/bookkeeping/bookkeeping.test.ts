@@ -47,12 +47,12 @@ function bookkeeping() {
 async function withPatients() {
   const b = bookkeeping();
   await b.register.execute(company.id, {
-    nickname: 'Ana',
+    name: 'Ana',
     sessionFeeCents: 20_000,
     defaultSessionsPerMonth: 4,
   });
   await b.register.execute(company.id, {
-    nickname: 'Bia',
+    name: 'Bia',
     sessionFeeCents: 25_000,
     defaultSessionsPerMonth: 2,
   });

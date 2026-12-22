@@ -11,6 +11,7 @@ export interface PatientMonth {
   /** The patient's fee when the month was opened: later changes do not reach it. */
   sessionFeeCents: number;
   invoiceIssuedAt: Date | null;
+  invoiceNumber: string | null;
   receiptIssuedAt: Date | null;
 }
 
@@ -19,11 +20,14 @@ export interface BillablePatient {
   id: string;
   sessionFeeCents: number;
   defaultSessionsPerMonth: number;
+  /** `YYYY-MM-DD`; the patient joins from its month. Null joins every month. */
+  startDate: string | null;
 }
 
 export interface ChecklistPatch {
   sessions?: number | undefined;
   invoiceIssued?: boolean | undefined;
+  invoiceNumber?: string | undefined;
   receiptIssued?: boolean | undefined;
 }
 
@@ -33,7 +37,8 @@ export function totalCents(row: Pick<PatientMonth, 'sessions' | 'sessionFeeCents
 
 /**
  * Rows the month gets when it is opened: one per active patient still
- * without one, with the default sessions and the current fee as a snapshot.
+ * without one and already started, with the default sessions and the current
+ * fee as a snapshot.
  */
 export function openingRows(
   month: YearMonth,
@@ -42,23 +47,29 @@ export function openingRows(
 ): PatientMonth[] {
   const present = new Set(existing.filter((r) => r.month === month).map((r) => r.patientId));
   return active
-    .filter((p) => !present.has(p.id))
+    .filter((p) => !present.has(p.id) && (p.startDate === null || p.startDate.slice(0, 7) <= month))
     .map((p) => ({
       patientId: p.id,
       month,
       sessions: p.defaultSessionsPerMonth,
       sessionFeeCents: p.sessionFeeCents,
       invoiceIssuedAt: null,
+      invoiceNumber: null,
       receiptIssuedAt: null,
     }));
 }
 
-/** The fields an edit changes; ticking a document records when, unticking clears it. */
+/**
+ * The fields an edit changes; ticking a document records when, unticking clears
+ * it, the invoice number included.
+ */
 export function checklistChanges(
   documentType: DocumentType,
   patch: ChecklistPatch,
   now: Date,
-): Partial<Pick<PatientMonth, 'sessions' | 'invoiceIssuedAt' | 'receiptIssuedAt'>> {
+): Partial<
+  Pick<PatientMonth, 'sessions' | 'invoiceIssuedAt' | 'invoiceNumber' | 'receiptIssuedAt'>
+> {
   if (patch.receiptIssued !== undefined && documentType !== 'nfse_receipt') {
     throw new DomainError('invalid', 'receipt_not_required');
   }
@@ -67,6 +78,8 @@ export function checklistChanges(
     ...(patch.invoiceIssued !== undefined
       ? { invoiceIssuedAt: patch.invoiceIssued ? now : null }
       : {}),
+    ...(patch.invoiceNumber !== undefined ? { invoiceNumber: patch.invoiceNumber } : {}),
+    ...(patch.invoiceIssued === false ? { invoiceNumber: null } : {}),
     ...(patch.receiptIssued !== undefined
       ? { receiptIssuedAt: patch.receiptIssued ? now : null }
       : {}),

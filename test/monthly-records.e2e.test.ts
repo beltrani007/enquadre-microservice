@@ -37,12 +37,12 @@ async function records(cookie: string, query = '') {
 async function withPatients() {
   const cookie = await onboardedUser(t, uniqueEmail());
   await createPatient(t, cookie, {
-    nickname: 'Ana',
+    name: 'Ana',
     sessionFeeCents: 20_000,
     defaultSessionsPerMonth: 4,
   });
   await createPatient(t, cookie, {
-    nickname: 'Bia',
+    name: 'Bia',
     sessionFeeCents: 25_000,
     defaultSessionsPerMonth: 2,
   });

@@ -33,7 +33,7 @@ describe('account deletion (PRD RNF-03)', () => {
     const email = uniqueEmail();
     const cookie = await onboardedUser(t, email);
     await createPatient(t, cookie, {
-      nickname: 'Ana',
+      name: 'Ana',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
     });
