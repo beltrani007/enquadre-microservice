@@ -63,6 +63,13 @@ jobs:
               exit 1
             fi
           fi
+          # Deploy only a commit that is on main of this repository: deploy.yml checks
+          # it out and runs it with the environment's secrets.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq '.status')
+          if [ "$status" != "identical" ] && [ "$status" != "ahead" ]; then
+            echo "::error::O commit $sha não está na main ($status)."
+            exit 1
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Commit a publicar: \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
 
