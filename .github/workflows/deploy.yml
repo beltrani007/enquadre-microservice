@@ -15,7 +15,7 @@ on:
         required: true
 
 permissions:
-  contents: read
+  contents: read # checkout
 
 jobs:
   deploy:
@@ -31,11 +31,12 @@ jobs:
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -48,9 +49,10 @@ jobs:
       - name: Migrations e tabelas fiscais
         env:
           DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "::error::Secret MIGRATION_DATABASE_URL ausente no environment ${{ inputs.environment }}."
+            echo "::error::Secret MIGRATION_DATABASE_URL ausente no environment $DEPLOY_ENVIRONMENT."
             exit 1
           fi
           pnpm db:deploy
@@ -63,3 +65,7 @@ jobs:
           DEPLOY_COMMIT: ${{ inputs.sha }}
           DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
         run: node scripts/deploy/cli.mts
+
+      - name: Resumo do deploy
+        if: always() && hashFiles('deploy-summary.md') != ''
+        run: cat deploy-summary.md >> "$GITHUB_STEP_SUMMARY"

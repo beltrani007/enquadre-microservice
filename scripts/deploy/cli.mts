@@ -9,11 +9,15 @@ import { createRenderApi } from './render-api.mts';
 import { smokeTest } from './smoke-test.mts';
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-const log = (message: string): void => console.log(message);
+const log = (message: string): void => {
+  console.log(message);
+};
+
+/** The workflow appends this file to the job summary (deploy.yml). */
+const SUMMARY_FILE = 'deploy-summary.md';
 
 function summary(lines: string[]): void {
-  const file = process.env['GITHUB_STEP_SUMMARY'];
-  if (file) appendFileSync(file, `${lines.join('\n')}\n`);
+  appendFileSync(SUMMARY_FILE, `${lines.join('\n')}\n`);
 }
 
 const config = readDeployConfig(process.env);

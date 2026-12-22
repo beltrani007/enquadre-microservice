@@ -4,6 +4,10 @@ name: CD
 # approval in the production environment before going to production.
 # Setup and operation: docs/deploy.md.
 on:
+  # zizmor: ignore[dangerous-triggers] workflow_run runs with this repository's secrets,
+  # so the resolve job only goes on for a CI run triggered by a push to main of this
+  # repository: never for a pull request, where a fork controls the code. The job
+  # deploys the run's commit, which is already on main, and never runs code from the run.
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -17,8 +21,8 @@ on:
 # deploy at a time, and a deploy that started is never cancelled (deploy.yml).
 
 permissions:
-  contents: read
-  actions: read
+  contents: read # checkout in deploy.yml
+  actions: read # check that CI passed on the commit
 
 jobs:
   resolve:
@@ -30,7 +34,9 @@ jobs:
       vars.DEPLOY_ENABLED == 'true' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push'))
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
     steps:
@@ -51,7 +57,7 @@ jobs:
               exit 1
             fi
             sha="$DISPATCH_SHA"
-            passed=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=$sha&status=success&per_page=1" --jq '.total_count')
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&status=success&per_page=1" --jq '.total_count')
             if [ "$passed" = "0" ]; then
               echo "::error::O CI ainda não passou no commit $sha."
               exit 1
@@ -60,20 +66,19 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Commit a publicar: \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
 
+  # No secrets are passed: each deploy job reads them from its own GitHub environment.
   staging:
     needs: resolve
-    uses: ./.github/workflows/deploy.yml
+    uses: $/.github/workflows/deploy.yml
     with:
       environment: staging
       sha: ${{ needs.resolve.outputs.sha }}
-    secrets: inherit
 
   # The production environment requires a reviewer, so this job waits for an
   # approval in the Actions tab before it starts.
   production:
     needs: [resolve, staging]
-    uses: ./.github/workflows/deploy.yml
+    uses: $/.github/workflows/deploy.yml
     with:
       environment: production
       sha: ${{ needs.resolve.outputs.sha }}
-    secrets: inherit
