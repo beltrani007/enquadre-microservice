@@ -87,7 +87,7 @@ describe('schema', () => {
     const patient = await prisma.patient.create({
       data: {
         companyId,
-        nicknameEncrypted: 'v1.x.y',
+        nameEncrypted: 'v1.x.y',
         sessionFeeCents: 20_000,
         defaultSessionsPerMonth: 4,
       },

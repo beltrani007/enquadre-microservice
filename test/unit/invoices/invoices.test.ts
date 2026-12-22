@@ -27,24 +27,24 @@ async function invoices() {
   const get = new GetInvoiceChecklist(rows, list);
 
   const ana = await register.execute(company.id, {
-    nickname: 'Ana',
+    name: 'Ana',
     sessionFeeCents: 20_000,
     defaultSessionsPerMonth: 4,
     documentType: 'nfse_receipt',
   });
   const bia = await register.execute(company.id, {
-    nickname: 'Bia',
+    name: 'Bia',
     sessionFeeCents: 25_000,
     defaultSessionsPerMonth: 2,
   });
   const caio = await register.execute(company.id, {
-    nickname: 'Caio',
+    name: 'Caio',
     sessionFeeCents: 30_000,
     defaultSessionsPerMonth: 4,
   });
   await updatePatient.execute(company.id, caio.id, { status: 'paused' });
   const other = await register.execute('company-2', {
-    nickname: 'Outra',
+    name: 'Outra',
     sessionFeeCents: 10_000,
     defaultSessionsPerMonth: 1,
   });
@@ -79,9 +79,7 @@ describe('ViewInvoiceChecklist', () => {
       pendingInvoices: 2,
       pendingReceipts: 1,
     });
-    expect(
-      list.items.map((x) => [x.nickname, x.sessions, x.sessionFeeCents, x.totalCents]),
-    ).toEqual([
+    expect(list.items.map((x) => [x.name, x.sessions, x.sessionFeeCents, x.totalCents])).toEqual([
       ['Ana', 4, 20_000, 80_000],
       ['Bia', 2, 25_000, 50_000],
     ]);
@@ -94,13 +92,13 @@ describe('ViewInvoiceChecklist', () => {
 
     await i.updatePatient.execute(company.id, i.ana.id, { sessionFeeCents: 30_000 });
     await i.register.execute(company.id, {
-      nickname: 'Davi',
+      name: 'Davi',
       sessionFeeCents: 10_000,
       defaultSessionsPerMonth: 1,
     });
     const list = await i.view.execute(company, '2026-12');
 
-    expect(list.items.map((x) => [x.nickname, x.sessionFeeCents])).toEqual([
+    expect(list.items.map((x) => [x.name, x.sessionFeeCents])).toEqual([
       ['Ana', 20_000],
       ['Bia', 25_000],
       ['Davi', 10_000],
@@ -127,7 +125,7 @@ describe('GetInvoiceChecklist', () => {
 
     const list = await i.get.execute(company.id, '2026-12');
 
-    expect(list.items.map((x) => x.nickname)).toEqual(['Ana', 'Bia']);
+    expect(list.items.map((x) => x.name)).toEqual(['Ana', 'Bia']);
     expect(list.pendingInvoices).toBe(2);
     expect(i.rows.rows.size).toBe(0);
   });
@@ -145,7 +143,7 @@ describe('UpdateChecklistItem', () => {
 
     expect(item).toEqual({
       patientId: i.ana.id,
-      nickname: 'Ana',
+      name: 'Ana',
       documentType: 'nfse_receipt',
       sessions: 5,
       sessionFeeCents: 20_000,
@@ -229,7 +227,7 @@ describe('ForecastRevenue', () => {
     const i = await invoices();
     await i.open.execute(company.id, '2026-12');
     await i.register.execute(company.id, {
-      nickname: 'Davi',
+      name: 'Davi',
       sessionFeeCents: 10_000,
       defaultSessionsPerMonth: 1,
     });

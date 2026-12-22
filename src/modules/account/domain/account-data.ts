@@ -34,10 +34,10 @@ export interface AccountData {
     actualDasCents: number | null;
     closedAt: Date | null;
   }[];
-  /** Nicknames decrypted: the file is the user's own copy. */
+  /** Names decrypted: the file is the user's own copy. */
   patients: {
     id: string;
-    nickname: string;
+    name: string;
     sessionFeeCents: number;
     defaultSessionsPerMonth: number;
     documentType: string;

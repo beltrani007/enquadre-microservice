@@ -26,7 +26,7 @@ interface AccountExport {
   user: { email: string; totpEnabled: boolean };
   company: { tradeName: string; activityStart: string } | null;
   monthlyRecords: { month: string; proLaboreCents: number | null }[];
-  patients: { nickname: string }[];
+  patients: { name: string }[];
   patientMonths: unknown[];
   obligations: { type: string; reference: string; doneAt: string }[];
   auditedCalculations: { month: string }[];
@@ -47,7 +47,7 @@ function binary(res: request.Response, callback: (err: Error | null, body: Buffe
 }
 
 describe('data export (PRD RNF-07)', () => {
-  it('downloads every piece of the account as JSON, nicknames readable, secrets left out', async () => {
+  it('downloads every piece of the account as JSON, names readable, secrets left out', async () => {
     const email = uniqueEmail();
     const cookie = await decemberScreenUser(t, email);
     await request(t.server).post('/v1/pro-labore/2026-12/payment').set('Cookie', cookie).send({});
@@ -57,7 +57,7 @@ describe('data export (PRD RNF-07)', () => {
       .expect(200);
     const other = await onboardedUser(t, uniqueEmail());
     await createPatient(t, other, {
-      nickname: 'Alguém de outra conta',
+      name: 'Alguém de outra conta',
       sessionFeeCents: 10_000,
       defaultSessionsPerMonth: 1,
     });
@@ -77,7 +77,7 @@ describe('data export (PRD RNF-07)', () => {
       activityStart: '2024-03-01',
     });
     expect(body.monthlyRecords.map((r) => r.month)).toContain('2026-12');
-    expect(body.patients.map((p) => p.nickname).sort()).toEqual(['Ana', 'Bia']);
+    expect(body.patients.map((p) => p.name).sort()).toEqual(['Ana', 'Bia']);
     expect(body.obligations).toEqual([
       expect.objectContaining({ type: 'pro_labore', reference: '2026-12' }),
     ]);
@@ -124,7 +124,7 @@ describe('data export (PRD RNF-07)', () => {
       'user.csv',
     ]);
     const patients = strFromU8(files['patients.csv']!);
-    expect(patients.startsWith('\uFEFFid,nickname,')).toBe(true);
+    expect(patients.startsWith('\uFEFFid,name,')).toBe(true);
     expect(patients).toContain(',Ana,40000,16,');
     expect(strFromU8(files['monthly-records.csv']!).split('\r\n')).toHaveLength(14);
   });

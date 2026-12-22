@@ -81,11 +81,11 @@ export async function decemberScreen(settings: Partial<CompanySettings> = {}) {
     })),
   );
   const register = new RegisterPatient(patients);
-  for (const nickname of ['Ana', 'Bia']) {
+  for (const name of ['Ana', 'Bia']) {
     await register.execute(company.id, {
-      nickname,
+      name,
       sessionFeeCents: 40_000,
-      defaultSessionsPerMonth: nickname === 'Ana' ? 16 : 12,
+      defaultSessionsPerMonth: name === 'Ana' ? 16 : 12,
     });
   }
 

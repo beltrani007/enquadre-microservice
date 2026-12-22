@@ -133,12 +133,12 @@ enum PatientStatus {
   archived
 }
 
-/// Patients are identified only by an encrypted nickname: no CPF, full name or clinical data.
+/// Patients are identified only by an encrypted name: no CPF, full name or clinical data.
 model Patient {
   id                      String        @id @default(uuid()) @db.Uuid
   companyId               String        @map("company_id") @db.Uuid
-  /// AES-GCM (context "patient.nickname").
-  nicknameEncrypted       String        @map("nickname_encrypted")
+  /// AES-GCM (context "patient.name").
+  nameEncrypted       String        @map("nickname_encrypted")
   sessionFeeCents         Int           @map("session_fee_cents")
   defaultSessionsPerMonth Int           @map("default_sessions_per_month")
   documentType            DocumentType  @default(nfse) @map("document_type")

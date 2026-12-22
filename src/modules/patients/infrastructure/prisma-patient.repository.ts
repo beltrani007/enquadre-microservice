@@ -8,7 +8,7 @@ import type {
   PatientUpdate,
 } from '../application/ports/patient.repository';
 import type { Patient, PatientStatus } from '../domain/patient';
-import { decryptNickname, encryptNickname } from './nickname-cipher';
+import { decryptName, encryptName } from './name-cipher';
 
 @Injectable()
 export class PrismaPatientRepository implements PatientRepository {
@@ -25,20 +25,18 @@ export class PrismaPatientRepository implements PatientRepository {
   }
 
   async create(patient: NewPatient): Promise<Patient> {
-    const { nickname, ...rest } = patient;
+    const { name, ...rest } = patient;
     const row = await this.host.client.patient.create({
-      data: { ...rest, nicknameEncrypted: encryptNickname(this.cipher, nickname) },
+      data: { ...rest, nameEncrypted: encryptName(this.cipher, name) },
     });
     return this.toPatient(row);
   }
 
   async update(companyId: string, id: string, patch: PatientUpdate): Promise<Patient | null> {
-    const { nickname, ...rest } = patch;
+    const { name, ...rest } = patch;
     const data = {
       ...rest,
-      ...(nickname !== undefined
-        ? { nicknameEncrypted: encryptNickname(this.cipher, nickname) }
-        : {}),
+      ...(name !== undefined ? { nameEncrypted: encryptName(this.cipher, name) } : {}),
     };
     // Filtering by company turns another user's patient into "not found".
     const updated = await this.host.client.patient.updateMany({ where: { id, companyId }, data });
@@ -50,7 +48,7 @@ export class PrismaPatientRepository implements PatientRepository {
     return {
       id: row.id,
       companyId: row.companyId,
-      nickname: decryptNickname(this.cipher, row.nicknameEncrypted),
+      name: decryptName(this.cipher, row.nameEncrypted),
       sessionFeeCents: row.sessionFeeCents,
       defaultSessionsPerMonth: row.defaultSessionsPerMonth,
       documentType: row.documentType,

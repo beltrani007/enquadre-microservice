@@ -62,7 +62,7 @@ describe('calendar feed (PRD RF-14)', () => {
   it('serves the deadlines as an .ics feed, with no session and no patient data', async () => {
     const cookie = await onboardedUser(t, uniqueEmail());
     await createPatient(t, cookie, {
-      nickname: 'Joana Sigilo',
+      name: 'Joana Sigilo',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
     });

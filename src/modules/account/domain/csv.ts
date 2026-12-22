@@ -72,7 +72,7 @@ const TABLES: { name: string; columns: string[]; rows: (data: AccountData) => ob
     name: 'patients.csv',
     columns: [
       'id',
-      'nickname',
+      'name',
       'sessionFeeCents',
       'defaultSessionsPerMonth',
       'documentType',

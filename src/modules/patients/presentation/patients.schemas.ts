@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { centsSchema } from '../../../shared/presentation/schemas';
 
 export const patientFields = {
-  nickname: z.string(),
+  name: z.string(),
   sessionFeeCents: centsSchema,
   defaultSessionsPerMonth: z.number().int().min(0).max(31),
   documentType: z.enum(['nfse', 'nfse_receipt']),
@@ -15,7 +15,7 @@ export const createPatientSchema = z.strictObject({
 export type CreatePatientInput = z.infer<typeof createPatientSchema>;
 
 export const updatePatientSchema = z.strictObject({
-  nickname: patientFields.nickname.optional(),
+  name: patientFields.name.optional(),
   sessionFeeCents: patientFields.sessionFeeCents.optional(),
   defaultSessionsPerMonth: patientFields.defaultSessionsPerMonth.optional(),
   documentType: patientFields.documentType.optional(),

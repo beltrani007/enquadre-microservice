@@ -5,7 +5,7 @@ import type { AccountDataReader } from '../application/ports/account-data.reader
 import type { AccountData } from '../domain/account-data';
 
 /** Same context as the patients module's cipher; the export e2e test fails if they drift apart. */
-const NICKNAME_CONTEXT = 'patient.nickname';
+const NAME_CONTEXT = 'patient.nickname';
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
 /**
@@ -72,7 +72,7 @@ export class PrismaAccountDataReader implements AccountDataReader {
       })),
       patients: patients.map((p) => ({
         id: p.id,
-        nickname: this.cipher.decrypt(p.nicknameEncrypted, NICKNAME_CONTEXT),
+        name: this.cipher.decrypt(p.nameEncrypted, NAME_CONTEXT),
         sessionFeeCents: p.sessionFeeCents,
         defaultSessionsPerMonth: p.defaultSessionsPerMonth,
         documentType: p.documentType,

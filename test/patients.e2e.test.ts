@@ -14,7 +14,7 @@ afterAll(async () => {
 });
 
 const ana = {
-  nickname: 'Ana P.',
+  name: 'Ana P.',
   sessionFeeCents: 20_000,
   defaultSessionsPerMonth: 4,
   documentType: 'nfse_receipt',
@@ -30,7 +30,7 @@ async function createPatient(cookie: string, body: object = ana) {
 }
 
 describe('patients (PRD RF-09)', () => {
-  it('creates a patient and keeps the nickname encrypted in the database', async () => {
+  it('creates a patient and keeps the name encrypted in the database', async () => {
     const cookie = await onboardedUser(t, uniqueEmail());
 
     const res = await request(t.server)
@@ -41,7 +41,7 @@ describe('patients (PRD RF-09)', () => {
 
     expect(res.body).toEqual({
       id: expect.any(String),
-      nickname: 'Ana P.',
+      name: 'Ana P.',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse_receipt',
@@ -50,8 +50,8 @@ describe('patients (PRD RF-09)', () => {
     const stored = await t.prisma.patient.findUniqueOrThrow({
       where: { id: (res.body as { id: string }).id },
     });
-    expect(stored.nicknameEncrypted).toMatch(/^v1\./);
-    expect(stored.nicknameEncrypted).not.toContain('Ana');
+    expect(stored.nameEncrypted).toMatch(/^v1\./);
+    expect(stored.nameEncrypted).not.toContain('Ana');
   });
 
   it('defaults to NFS-e only', async () => {
@@ -59,15 +59,15 @@ describe('patients (PRD RF-09)', () => {
     const res = await request(t.server)
       .post('/v1/patients')
       .set('Cookie', cookie)
-      .send({ nickname: 'J.M.', sessionFeeCents: 18_000, defaultSessionsPerMonth: 4 })
+      .send({ name: 'J.M.', sessionFeeCents: 18_000, defaultSessionsPerMonth: 4 })
       .expect(201);
     expect(res.body).toMatchObject({ documentType: 'nfse' });
   });
 
   it.each([
-    ['a CPF in the nickname', { ...ana, nickname: 'Ana 123.456.789-09' }, 'looks_like_cpf'],
-    ['an e-mail in the nickname', { ...ana, nickname: 'ana@example.com' }, 'looks_like_email'],
-    ['an empty nickname', { ...ana, nickname: '  ' }, 'empty'],
+    ['a CPF in the name', { ...ana, name: 'Ana 123.456.789-09' }, 'looks_like_cpf'],
+    ['an e-mail in the name', { ...ana, name: 'ana@example.com' }, 'looks_like_email'],
+    ['an empty name', { ...ana, name: '  ' }, 'empty'],
   ])('rejects %s', async (_, body, problem) => {
     const cookie = await onboardedUser(t, uniqueEmail());
     const res = await request(t.server)
@@ -75,7 +75,7 @@ describe('patients (PRD RF-09)', () => {
       .set('Cookie', cookie)
       .send(body)
       .expect(400);
-    expect(res.body).toMatchObject({ code: 'invalid_nickname', problem });
+    expect(res.body).toMatchObject({ code: 'invalid_name', problem });
   });
 
   it('rejects fees in reais and impossible session counts', async () => {
@@ -89,11 +89,11 @@ describe('patients (PRD RF-09)', () => {
     }
   });
 
-  it('lists active and paused patients by nickname, and archived ones on request', async () => {
+  it('lists active and paused patients by name, and archived ones on request', async () => {
     const cookie = await onboardedUser(t, uniqueEmail());
-    const bia = await createPatient(cookie, { ...ana, nickname: 'Bia' });
-    await createPatient(cookie, { ...ana, nickname: 'Ana' });
-    const caio = await createPatient(cookie, { ...ana, nickname: 'Caio' });
+    const bia = await createPatient(cookie, { ...ana, name: 'Bia' });
+    await createPatient(cookie, { ...ana, name: 'Ana' });
+    const caio = await createPatient(cookie, { ...ana, name: 'Caio' });
     await request(t.server)
       .patch(`/v1/patients/${bia.id}`)
       .set('Cookie', cookie)
@@ -107,7 +107,7 @@ describe('patients (PRD RF-09)', () => {
 
     const current = await request(t.server).get('/v1/patients').set('Cookie', cookie).expect(200);
     expect(
-      (current.body as { nickname: string; status: string }[]).map((p) => [p.nickname, p.status]),
+      (current.body as { name: string; status: string }[]).map((p) => [p.name, p.status]),
     ).toEqual([
       ['Ana', 'active'],
       ['Bia', 'paused'],
@@ -116,7 +116,7 @@ describe('patients (PRD RF-09)', () => {
       .get('/v1/patients?status=archived')
       .set('Cookie', cookie)
       .expect(200);
-    expect((archived.body as { nickname: string }[]).map((p) => p.nickname)).toEqual(['Caio']);
+    expect((archived.body as { name: string }[]).map((p) => p.name)).toEqual(['Caio']);
   });
 
   it('updates a patient', async () => {
@@ -126,9 +126,9 @@ describe('patients (PRD RF-09)', () => {
     const res = await request(t.server)
       .patch(`/v1/patients/${id}`)
       .set('Cookie', cookie)
-      .send({ nickname: 'A.P.', sessionFeeCents: 22_000 })
+      .send({ name: 'A.P.', sessionFeeCents: 22_000 })
       .expect(200);
-    expect(res.body).toMatchObject({ id, nickname: 'A.P.', sessionFeeCents: 22_000 });
+    expect(res.body).toMatchObject({ id, name: 'A.P.', sessionFeeCents: 22_000 });
   });
 
   it("never reaches another user's patient", async () => {

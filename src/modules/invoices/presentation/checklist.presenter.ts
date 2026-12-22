@@ -4,7 +4,7 @@ import type { DocumentType } from '../domain/patient-month';
 
 export interface ChecklistItemResponse {
   patientId: string;
-  nickname: string;
+  name: string;
   documentType: DocumentType;
   sessions: number;
   sessionFeeCents: number;
@@ -24,7 +24,7 @@ export interface ChecklistResponse {
 export function presentChecklistItem(item: ChecklistItem): ChecklistItemResponse {
   return {
     patientId: item.patientId,
-    nickname: item.nickname,
+    name: item.name,
     documentType: item.documentType,
     sessions: item.sessions,
     sessionFeeCents: item.sessionFeeCents,

@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { checkNickname, type DocumentType, type Patient } from '../domain/patient';
+import { checkName, type DocumentType, type Patient } from '../domain/patient';
 import { PATIENT_REPOSITORY, type PatientRepository } from './ports/patient.repository';
 
 export interface RegisterPatientInput {
-  nickname: string;
+  name: string;
   sessionFeeCents: number;
   defaultSessionsPerMonth: number;
   documentType?: DocumentType | undefined;
@@ -16,7 +16,7 @@ export class RegisterPatient {
   async execute(companyId: string, input: RegisterPatientInput): Promise<Patient> {
     return this.patients.create({
       companyId,
-      nickname: checkNickname(input.nickname),
+      name: checkName(input.name),
       sessionFeeCents: input.sessionFeeCents,
       defaultSessionsPerMonth: input.defaultSessionsPerMonth,
       documentType: input.documentType ?? 'nfse',

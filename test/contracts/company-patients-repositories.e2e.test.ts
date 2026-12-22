@@ -158,7 +158,7 @@ describe.each(implementations)('company and patient repositories contract: %s', 
     });
     const patient = await patients.create({
       companyId: company.id,
-      nickname: 'Ana',
+      name: 'Ana',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse_receipt',
@@ -167,7 +167,7 @@ describe.each(implementations)('company and patient repositories contract: %s', 
     expect(patient).toEqual({
       id: expect.any(String),
       companyId: company.id,
-      nickname: 'Ana',
+      name: 'Ana',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse_receipt',
@@ -178,18 +178,18 @@ describe.each(implementations)('company and patient repositories contract: %s', 
     expect(await patients.list(other.id)).toEqual([]);
     expect(await patients.update(other.id, patient.id, { status: 'archived' })).toBeNull();
     expect(
-      await patients.update(company.id, patient.id, { status: 'paused', nickname: 'A. Souza' }),
+      await patients.update(company.id, patient.id, { status: 'paused', name: 'A. Souza' }),
     ).toEqual({
       ...patient,
       status: 'paused',
-      nickname: 'A. Souza',
+      name: 'A. Souza',
     });
 
     if (name === 'Prisma') {
       const row = await t.prisma.patient.findUniqueOrThrow({ where: { id: patient.id } });
       // A space never appears in the base64url ciphertext, so a match would be the plaintext.
-      expect(row.nicknameEncrypted).not.toContain('A. Souza');
-      expect(row.nicknameEncrypted).toMatch(/^v\d+\./);
+      expect(row.nameEncrypted).not.toContain('A. Souza');
+      expect(row.nameEncrypted).toMatch(/^v\d+\./);
     }
   });
 });

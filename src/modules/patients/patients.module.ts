@@ -6,7 +6,7 @@ import { UpdatePatient } from './application/update-patient.use-case';
 import { PrismaPatientRepository } from './infrastructure/prisma-patient.repository';
 import { PatientsController } from './presentation/patients.controller';
 
-/** Patients, kept only by an encrypted nickname (PRD RF-09). */
+/** Patients, kept only by an encrypted name (PRD RF-09). */
 @Module({
   controllers: [PatientsController],
   providers: [

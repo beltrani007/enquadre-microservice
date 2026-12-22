@@ -20,7 +20,7 @@ interface Checklist {
   pendingReceipts: number;
   items: {
     patientId: string;
-    nickname: string;
+    name: string;
     documentType: string;
     sessions: number;
     sessionFeeCents: number;
@@ -33,18 +33,18 @@ interface Checklist {
 async function setup() {
   const cookie = await onboardedUser(t, uniqueEmail());
   const ana = await createPatient(t, cookie, {
-    nickname: 'Ana',
+    name: 'Ana',
     sessionFeeCents: 20_000,
     defaultSessionsPerMonth: 4,
     documentType: 'nfse_receipt',
   });
   const bia = await createPatient(t, cookie, {
-    nickname: 'Bia',
+    name: 'Bia',
     sessionFeeCents: 25_000,
     defaultSessionsPerMonth: 2,
   });
   const caio = await createPatient(t, cookie, {
-    nickname: 'Caio',
+    name: 'Caio',
     sessionFeeCents: 30_000,
     defaultSessionsPerMonth: 4,
   });
@@ -73,13 +73,7 @@ describe('monthly invoice checklist (PRD RF-10)', () => {
       pendingReceipts: 1,
     });
     expect(
-      list.items.map((i) => [
-        i.nickname,
-        i.sessions,
-        i.sessionFeeCents,
-        i.totalCents,
-        i.documentType,
-      ]),
+      list.items.map((i) => [i.name, i.sessions, i.sessionFeeCents, i.totalCents, i.documentType]),
     ).toEqual([
       ['Ana', 4, 20_000, 80_000, 'nfse_receipt'],
       ['Bia', 2, 25_000, 50_000, 'nfse'],
@@ -96,13 +90,13 @@ describe('monthly invoice checklist (PRD RF-10)', () => {
       .send({ sessionFeeCents: 30_000 })
       .expect(200);
     await createPatient(t, cookie, {
-      nickname: 'Davi',
+      name: 'Davi',
       sessionFeeCents: 10_000,
       defaultSessionsPerMonth: 1,
     });
     const list = await checklist(cookie);
 
-    expect(list.items.map((i) => [i.nickname, i.sessionFeeCents])).toEqual([
+    expect(list.items.map((i) => [i.name, i.sessionFeeCents])).toEqual([
       ['Ana', 20_000],
       ['Bia', 25_000],
       ['Davi', 10_000],

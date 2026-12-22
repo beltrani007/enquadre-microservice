@@ -15,16 +15,16 @@ function patients() {
   };
 }
 
-const ana = { nickname: '  Ana  ', sessionFeeCents: 20_000, defaultSessionsPerMonth: 4 };
+const ana = { name: '  Ana  ', sessionFeeCents: 20_000, defaultSessionsPerMonth: 4 };
 
 describe('RegisterPatient', () => {
-  it('keeps the trimmed nickname and defaults the document to an NFS-e', async () => {
+  it('keeps the trimmed name and defaults the document to an NFS-e', async () => {
     const p = patients();
 
     expect(await p.register.execute('company-1', ana)).toEqual({
       id: expect.any(String),
       companyId: 'company-1',
-      nickname: 'Ana',
+      name: 'Ana',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse',
@@ -36,25 +36,25 @@ describe('RegisterPatient', () => {
     ['123.456.789-09', 'looks_like_cpf'],
     ['ana@example.test', 'looks_like_email'],
     ['   ', 'empty'],
-  ])('refuses %s as a nickname (%s)', async (nickname, problem) => {
-    await expect(patients().register.execute('company-1', { ...ana, nickname })).rejects.toEqual(
-      new DomainError('invalid', 'invalid_nickname', { problem }),
+  ])('refuses %s as a name (%s)', async (name, problem) => {
+    await expect(patients().register.execute('company-1', { ...ana, name })).rejects.toEqual(
+      new DomainError('invalid', 'invalid_name', { problem }),
     );
   });
 });
 
 describe('ListPatients', () => {
-  it('filters by status and sorts by nickname, current patients by default', async () => {
+  it('filters by status and sorts by name, current patients by default', async () => {
     const p = patients();
-    const bia = await p.register.execute('company-1', { ...ana, nickname: 'Bia' });
-    await p.register.execute('company-1', { ...ana, nickname: 'Ágata' });
-    const caio = await p.register.execute('company-1', { ...ana, nickname: 'Caio' });
-    await p.register.execute('company-2', { ...ana, nickname: 'Outra' });
+    const bia = await p.register.execute('company-1', { ...ana, name: 'Bia' });
+    await p.register.execute('company-1', { ...ana, name: 'Ágata' });
+    const caio = await p.register.execute('company-1', { ...ana, name: 'Caio' });
+    await p.register.execute('company-2', { ...ana, name: 'Outra' });
     await p.update.execute('company-1', bia.id, { status: 'paused' });
     await p.update.execute('company-1', caio.id, { status: 'archived' });
 
     const names = async (filter?: Parameters<ListPatients['execute']>[1]) =>
-      (await p.list.execute('company-1', filter)).map((x) => x.nickname);
+      (await p.list.execute('company-1', filter)).map((x) => x.name);
     expect(await names()).toEqual(['Ágata', 'Bia']);
     expect(await names('active')).toEqual(['Ágata']);
     expect(await names('archived')).toEqual(['Caio']);
@@ -63,15 +63,15 @@ describe('ListPatients', () => {
 });
 
 describe('UpdatePatient', () => {
-  it('validates a new nickname and answers not found for another company', async () => {
+  it('validates a new name and answers not found for another company', async () => {
     const p = patients();
     const created = await p.register.execute('company-1', ana);
 
-    expect(await p.update.execute('company-1', created.id, { nickname: ' A. ' })).toMatchObject({
-      nickname: 'A.',
+    expect(await p.update.execute('company-1', created.id, { name: ' A. ' })).toMatchObject({
+      name: 'A.',
     });
     await expect(
-      p.update.execute('company-1', created.id, { nickname: 'ana@example.test' }),
+      p.update.execute('company-1', created.id, { name: 'ana@example.test' }),
     ).rejects.toBeInstanceOf(DomainError);
     await expect(p.update.execute('company-2', created.id, { status: 'paused' })).rejects.toEqual(
       new DomainError('not_found', 'patient_not_found'),

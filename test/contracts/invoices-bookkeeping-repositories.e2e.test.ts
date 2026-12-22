@@ -106,7 +106,7 @@ describe.each(implementations)('invoices and bookkeeping repositories contract: 
     const otherId = await newCompanyId();
     const ana = await patients.create({
       companyId,
-      nickname: 'Ana',
+      name: 'Ana',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse',

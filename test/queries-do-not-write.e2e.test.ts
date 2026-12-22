@@ -17,7 +17,7 @@ describe('screens that only read (rewrite plan, item 6)', () => {
   it('forecast the month from the patients without opening it', async () => {
     const cookie = await onboardedUser(t, uniqueEmail());
     const ana = await createPatient(t, cookie, {
-      nickname: 'Ana',
+      name: 'Ana',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
     });
