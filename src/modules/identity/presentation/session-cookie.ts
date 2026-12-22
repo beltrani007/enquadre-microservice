@@ -1,4 +1,5 @@
-export const SESSION_COOKIE = 'enquadre_session';
+/** Firebase Hosting, in front of the API, forwards only a cookie with this name. */
+export const SESSION_COOKIE = '__session';
 
 type Headers = { cookie?: string | undefined; authorization?: string | undefined };
 
