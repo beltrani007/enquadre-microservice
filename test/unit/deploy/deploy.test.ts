@@ -1,218 +1,194 @@
 import { describe, expect, it } from 'vitest';
+import type { CloudRun, Serving } from '../../../scripts/deploy/cloud-run.mts';
 import { deploy, DeployError } from '../../../scripts/deploy/deploy.mts';
-import type { Deploy, DeployStatus, RenderApi } from '../../../scripts/deploy/render-api.mts';
 
-const NEW_COMMIT = 'a'.repeat(40);
-const OLD_COMMIT = 'b'.repeat(40);
+const IMAGE = `southamerica-east1-docker.pkg.dev/proj/enquadre/api@sha256:${'a'.repeat(64)}`;
+const OLD_IMAGE = `southamerica-east1-docker.pkg.dev/proj/enquadre/api@sha256:${'b'.repeat(64)}`;
+const SERVICE_URL = 'https://enquadre-api-xyz-rj.a.run.app';
+const CANDIDATE_URL = 'https://candidate---enquadre-api-xyz-rj.a.run.app';
 
-/**
- * In-memory Render service: each created deploy walks through the given statuses,
- * one per poll, and a deploy that reaches `live` replaces the previous live one.
- */
-function fakeRender(options: {
-  live?: Deploy | null;
-  newDeploySteps?: DeployStatus[];
-  rollbackSteps?: DeployStatus[];
-}) {
-  let live = options.live ?? null;
-  const steps = new Map<string, DeployStatus[]>();
-  const deploys = new Map<string, Deploy>();
+/** In-memory Cloud Run service: one revision serves all the traffic at a time. */
+function fakeCloudRun(options: { image?: string; failDeploy?: boolean; failRoute?: string } = {}) {
+  const images = new Map([['rev-old', options.image ?? OLD_IMAGE]]);
+  let serving = 'rev-old';
   const calls: string[] = [];
-  let counter = 0;
-
-  const start = (commitId: string | null, path: DeployStatus[]): Deploy => {
-    counter += 1;
-    const created: Deploy = { id: `dep-new-${counter}`, status: 'created', commitId };
-    deploys.set(created.id, created);
-    steps.set(created.id, [...path]);
-    return created;
-  };
-
-  const api: RenderApi = {
-    liveDeploy: () => {
-      calls.push('liveDeploy');
-      return Promise.resolve(live);
+  const cloudRun: CloudRun = {
+    serving: (): Promise<Serving> => {
+      calls.push('serving');
+      return Promise.resolve({
+        url: SERVICE_URL,
+        revision: serving,
+        image: images.get(serving) ?? '',
+      });
     },
-    createDeploy: (commitId) => {
-      calls.push(`createDeploy ${commitId}`);
-      return Promise.resolve(start(commitId, options.newDeploySteps ?? ['live']));
+    deployCandidate: (image) => {
+      calls.push(`deployCandidate ${image}`);
+      if (options.failDeploy) return Promise.reject(new Error('revision failed to start'));
+      images.set('rev-new', image);
+      return Promise.resolve({ revision: 'rev-new', url: CANDIDATE_URL });
     },
-    getDeploy: (id) => {
-      calls.push(`getDeploy ${id}`);
-      const current = deploys.get(id) as Deploy;
-      const next = steps.get(id)?.shift();
-      const updated = next ? { ...current, status: next } : current;
-      deploys.set(id, updated);
-      if (updated.status === 'live') live = updated;
-      return Promise.resolve(updated);
-    },
-    rollback: (deployId) => {
-      calls.push(`rollback ${deployId}`);
-      const target = deploys.get(deployId) ?? options.live;
-      return Promise.resolve(start(target?.commitId ?? null, options.rollbackSteps ?? ['live']));
-    },
-  };
-  return { api, calls, live: () => live };
-}
-
-/** Fake clock: sleeping advances time, so timeouts are tested without waiting. */
-function fakeClock() {
-  let now = 0;
-  return {
-    now: () => now,
-    sleep: (ms: number) => {
-      now += ms;
+    routeAllTraffic: (revision) => {
+      calls.push(`routeAllTraffic ${revision}`);
+      if (options.failRoute === revision) return Promise.reject(new Error('permission denied'));
+      serving = revision;
       return Promise.resolve();
     },
   };
+  return { cloudRun, calls, serving: () => serving };
 }
 
-const passingSmoke = () => Promise.resolve();
+/** Smoke test that fails on the URLs listed, and records every URL it checked. */
+function smoke(failing: string[] = []) {
+  const checked: string[] = [];
+  const run = (baseUrl: string): Promise<void> => {
+    checked.push(baseUrl);
+    return failing.includes(baseUrl)
+      ? Promise.reject(new Error(`${baseUrl}/health/db answered 503`))
+      : Promise.resolve();
+  };
+  return { run, checked };
+}
+
 const silent = () => undefined;
-const previous: Deploy = { id: 'dep-old', status: 'live', commitId: OLD_COMMIT };
+
+async function failure(promise: Promise<unknown>): Promise<DeployError> {
+  const error = await promise.catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(DeployError);
+  return error as DeployError;
+}
 
 describe('deploy', () => {
-  it('deploys the commit, waits until it is live and runs the smoke test', async () => {
-    const render = fakeRender({
-      live: previous,
-      newDeploySteps: ['build_in_progress', 'update_in_progress', 'live'],
-    });
-    let smokeRuns = 0;
+  it('tests a revision with no traffic, then sends it all the traffic and tests again', async () => {
+    const fake = fakeCloudRun();
+    const check = smoke();
 
     const result = await deploy({
-      api: render.api,
-      commitId: NEW_COMMIT,
-      smoke: () => {
-        smokeRuns += 1;
-        return Promise.resolve();
-      },
-      ...fakeClock(),
+      cloudRun: fake.cloudRun,
+      image: IMAGE,
+      smoke: check.run,
       log: silent,
     });
 
     expect(result).toEqual({
       outcome: 'deployed',
-      deployId: 'dep-new-1',
-      commitId: NEW_COMMIT,
-      previousDeployId: 'dep-old',
+      revision: 'rev-new',
+      previousRevision: 'rev-old',
+      url: SERVICE_URL,
     });
-    expect(smokeRuns).toBe(1);
-    expect(render.live()?.commitId).toBe(NEW_COMMIT);
+    expect(check.checked).toEqual([CANDIDATE_URL, SERVICE_URL]);
+    expect(fake.calls).toEqual(['serving', `deployCandidate ${IMAGE}`, 'routeAllTraffic rev-new']);
+    expect(fake.serving()).toBe('rev-new');
   });
 
-  it('only runs the smoke test when the commit is already live', async () => {
-    const render = fakeRender({ live: { ...previous, commitId: NEW_COMMIT } });
+  it('only runs the smoke test when the image is already live', async () => {
+    const fake = fakeCloudRun({ image: IMAGE });
+    const check = smoke();
 
     const result = await deploy({
-      api: render.api,
-      commitId: NEW_COMMIT,
-      smoke: passingSmoke,
-      ...fakeClock(),
+      cloudRun: fake.cloudRun,
+      image: IMAGE,
+      smoke: check.run,
       log: silent,
     });
 
-    expect(result.outcome).toBe('already_live');
-    expect(render.calls).toEqual(['liveDeploy']);
-  });
-
-  it('fails when the build fails, and leaves the previous deploy live', async () => {
-    const render = fakeRender({
-      live: previous,
-      newDeploySteps: ['build_in_progress', 'build_failed'],
+    expect(result).toEqual({
+      outcome: 'already_live',
+      revision: 'rev-old',
+      previousRevision: null,
+      url: SERVICE_URL,
     });
-
-    const error = await deploy({
-      api: render.api,
-      commitId: NEW_COMMIT,
-      smoke: passingSmoke,
-      ...fakeClock(),
-      log: silent,
-    }).catch((e: unknown) => e);
-
-    expect(error).toBeInstanceOf(DeployError);
-    expect((error as DeployError).code).toBe('deploy_failed');
-    expect((error as Error).message).toMatch(/build_failed/);
-    expect(render.calls.some((call) => call.startsWith('rollback'))).toBe(false);
-    expect(render.live()?.id).toBe('dep-old');
+    expect(fake.calls).toEqual(['serving']);
+    expect(check.checked).toEqual([SERVICE_URL]);
   });
 
-  it('gives up when the deploy does not finish in time', async () => {
-    const render = fakeRender({
-      live: previous,
-      newDeploySteps: Array<DeployStatus>(100).fill('build_in_progress'),
-    });
-
-    const error = await deploy({
-      api: render.api,
-      commitId: NEW_COMMIT,
-      smoke: passingSmoke,
-      ...fakeClock(),
-      pollIntervalMs: 10_000,
-      timeoutMs: 60_000,
-      log: silent,
-    }).catch((e: unknown) => e);
-
-    expect((error as DeployError).code).toBe('timeout');
-  });
-
-  it('rolls back to the previous deploy when the smoke test fails', async () => {
-    const render = fakeRender({ live: previous, rollbackSteps: ['update_in_progress', 'live'] });
-
-    const error = await deploy({
-      api: render.api,
-      commitId: NEW_COMMIT,
-      smoke: () => Promise.reject(new Error('/health/db answered 503')),
-      ...fakeClock(),
-      log: silent,
-    }).catch((e: unknown) => e);
-
-    expect((error as DeployError).code).toBe('rolled_back');
-    expect((error as Error).message).toMatch(/503/);
-    expect(render.calls).toContain('rollback dep-old');
-    expect(render.live()?.commitId).toBe(OLD_COMMIT);
-  });
-
-  it('reports a failed smoke test with nothing to roll back to on the first deploy', async () => {
-    const render = fakeRender({ live: null });
-
-    const error = await deploy({
-      api: render.api,
-      commitId: NEW_COMMIT,
-      smoke: () => Promise.reject(new Error('/health answered 502')),
-      ...fakeClock(),
-      log: silent,
-    }).catch((e: unknown) => e);
-
-    expect((error as DeployError).code).toBe('smoke_failed');
-    expect(render.calls.some((call) => call.startsWith('rollback'))).toBe(false);
-  });
-
-  it('says so when the rollback itself fails, so someone acts at once', async () => {
-    const render = fakeRender({ live: previous, rollbackSteps: ['update_failed'] });
-
-    const error = await deploy({
-      api: render.api,
-      commitId: NEW_COMMIT,
-      smoke: () => Promise.reject(new Error('/health answered 500')),
-      ...fakeClock(),
-      log: silent,
-    }).catch((e: unknown) => e);
-
-    expect((error as DeployError).code).toBe('rollback_failed');
-  });
-
-  it('refuses a commit that is not a full SHA', async () => {
-    const render = fakeRender({ live: previous });
+  it('requires an image pinned by digest, so staging and production run the same bytes', async () => {
+    const fake = fakeCloudRun();
 
     await expect(
       deploy({
-        api: render.api,
-        commitId: 'main',
-        smoke: passingSmoke,
-        ...fakeClock(),
+        cloudRun: fake.cloudRun,
+        image: 'southamerica-east1-docker.pkg.dev/proj/enquadre/api:latest',
+        smoke: smoke().run,
         log: silent,
       }),
-    ).rejects.toThrow(/full commit SHA/);
-    expect(render.calls).toEqual([]);
+    ).rejects.toThrow(/digest/);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it('fails when the new revision does not start, and the live one keeps the traffic', async () => {
+    const fake = fakeCloudRun({ failDeploy: true });
+
+    const error = await failure(
+      deploy({ cloudRun: fake.cloudRun, image: IMAGE, smoke: smoke().run, log: silent }),
+    );
+
+    expect(error.code).toBe('deploy_failed');
+    expect(error.message).toMatch(/failed to start/);
+    expect(fake.serving()).toBe('rev-old');
+  });
+
+  it('never sends traffic to a revision that fails the smoke test', async () => {
+    const fake = fakeCloudRun();
+
+    const error = await failure(
+      deploy({
+        cloudRun: fake.cloudRun,
+        image: IMAGE,
+        smoke: smoke([CANDIDATE_URL]).run,
+        log: silent,
+      }),
+    );
+
+    expect(error.code).toBe('smoke_failed');
+    expect(error.message).toMatch(/503/);
+    expect(fake.calls.some((call) => call.startsWith('routeAllTraffic'))).toBe(false);
+    expect(fake.serving()).toBe('rev-old');
+  });
+
+  it('sends the traffic back to the previous revision when the smoke test fails after the switch', async () => {
+    const fake = fakeCloudRun();
+
+    const error = await failure(
+      deploy({
+        cloudRun: fake.cloudRun,
+        image: IMAGE,
+        smoke: smoke([SERVICE_URL]).run,
+        log: silent,
+      }),
+    );
+
+    expect(error.code).toBe('rolled_back');
+    expect(error.message).toMatch(/rev-old/);
+    expect(fake.calls.slice(-2)).toEqual(['routeAllTraffic rev-new', 'routeAllTraffic rev-old']);
+    expect(fake.serving()).toBe('rev-old');
+  });
+
+  it('says a person is needed when the rollback fails too', async () => {
+    const fake = fakeCloudRun({ failRoute: 'rev-old' });
+
+    const error = await failure(
+      deploy({
+        cloudRun: fake.cloudRun,
+        image: IMAGE,
+        smoke: smoke([SERVICE_URL]).run,
+        log: silent,
+      }),
+    );
+
+    expect(error.code).toBe('rollback_failed');
+    expect(error.message).toMatch(/permission denied/);
+  });
+
+  it('logs each step', async () => {
+    const lines: string[] = [];
+
+    await deploy({
+      cloudRun: fakeCloudRun().cloudRun,
+      image: IMAGE,
+      smoke: smoke().run,
+      log: (line) => lines.push(line),
+    });
+
+    expect(lines.join('\n')).toMatch(/rev-old[\s\S]*rev-new[\s\S]*traffic/i);
   });
 });

@@ -1,49 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { readDeployConfig } from '../../../scripts/deploy/config.mts';
 
+const IMAGE = `southamerica-east1-docker.pkg.dev/proj/enquadre/api@sha256:${'a'.repeat(64)}`;
 const complete = {
-  RENDER_API_KEY: 'rnd_secret',
-  RENDER_SERVICE_ID: 'srv-abc123',
-  DEPLOY_COMMIT: 'a'.repeat(40),
-  API_URL: 'https://api.example.test',
+  GCP_PROJECT_ID: 'enquadre-prod',
+  CLOUD_RUN_REGION: 'southamerica-east1',
+  CLOUD_RUN_SERVICE: 'enquadre-api',
+  DEPLOY_IMAGE: IMAGE,
 };
 
 describe('readDeployConfig', () => {
   it('reads the deploy settings from the environment', () => {
     expect(readDeployConfig(complete)).toEqual({
-      apiKey: 'rnd_secret',
-      serviceId: 'srv-abc123',
-      commitId: 'a'.repeat(40),
-      apiUrl: 'https://api.example.test',
+      project: 'enquadre-prod',
+      region: 'southamerica-east1',
+      service: 'enquadre-api',
+      image: IMAGE,
     });
   });
 
   it('names every missing variable at once, so one fix covers them all', () => {
-    expect(() => readDeployConfig({ DEPLOY_COMMIT: 'a'.repeat(40) })).toThrow(
-      /RENDER_API_KEY.*RENDER_SERVICE_ID.*API_URL/s,
+    expect(() => readDeployConfig({ DEPLOY_IMAGE: IMAGE })).toThrow(
+      /GCP_PROJECT_ID.*CLOUD_RUN_REGION.*CLOUD_RUN_SERVICE/s,
     );
   });
 
-  it('treats an empty variable as missing (an unset GitHub secret is empty)', () => {
-    expect(() => readDeployConfig({ ...complete, RENDER_SERVICE_ID: '' })).toThrow(
-      /RENDER_SERVICE_ID/,
+  it('treats an empty variable as missing (an unset GitHub variable is empty)', () => {
+    expect(() => readDeployConfig({ ...complete, CLOUD_RUN_SERVICE: '' })).toThrow(
+      /CLOUD_RUN_SERVICE/,
     );
   });
 
-  it('requires an https API URL', () => {
-    expect(() => readDeployConfig({ ...complete, API_URL: 'http://api.example.test' })).toThrow(
-      /API_URL/,
+  it('keeps the data in Brazil: only the São Paulo region is accepted', () => {
+    expect(() => readDeployConfig({ ...complete, CLOUD_RUN_REGION: 'us-central1' })).toThrow(
+      /southamerica-east1/,
     );
-  });
-
-  it('never puts the API key in an error message', () => {
-    const error = (() => {
-      try {
-        readDeployConfig({ ...complete, API_URL: 'nope' });
-      } catch (e) {
-        return e as Error;
-      }
-    })();
-    expect(error?.message).not.toContain('rnd_secret');
   });
 });
