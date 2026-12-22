@@ -26,7 +26,11 @@ interface AccountExport {
   user: { email: string; totpEnabled: boolean };
   company: { tradeName: string; activityStart: string } | null;
   monthlyRecords: { month: string; proLaboreCents: number | null }[];
-  patients: { name: string }[];
+  patients: {
+    name: string;
+    cpf: string | null;
+    payer: { name: string; cpf: string | null } | null;
+  }[];
   patientMonths: unknown[];
   obligations: { type: string; reference: string; doneAt: string }[];
   auditedCalculations: { month: string }[];
@@ -96,6 +100,52 @@ describe('data export (PRD RNF-07)', () => {
     ]) {
       expect(text).not.toContain(secret);
     }
+  });
+
+  it('gives back the invoice data of the patients decrypted', async () => {
+    const cookie = await onboardedUser(t, uniqueEmail());
+    const lucas = await createPatient(t, cookie, {
+      name: 'Lucas Andrade',
+      cpf: '123.456.789-09',
+      payer: { name: 'Maria Andrade', cpf: '529.982.247-25' },
+      startDate: '2026-12-01',
+      frequency: 'weekly',
+      sessionFeeCents: 28_000,
+      defaultSessionsPerMonth: 4,
+    });
+    await request(t.server)
+      .patch(`/v1/invoices/2026-12/${lucas.id}`)
+      .set('Cookie', cookie)
+      .send({ invoiceIssued: true, invoiceNumber: '000123' })
+      .expect(200);
+
+    const res = await request(t.server).get('/v1/export').set('Cookie', cookie).expect(200);
+
+    const body = res.body as AccountExport;
+    expect(body.patients).toEqual([
+      expect.objectContaining({
+        name: 'Lucas Andrade',
+        cpf: '12345678909',
+        payer: { name: 'Maria Andrade', cpf: '52998224725' },
+        startDate: '2026-12-01',
+        frequency: 'weekly',
+        erasedAt: null,
+      }),
+    ]);
+    expect(body.patientMonths).toEqual([
+      expect.objectContaining({ patientId: lucas.id, invoiceNumber: '000123' }),
+    ]);
+
+    const zip = await request(t.server)
+      .get('/v1/export?format=csv')
+      .set('Cookie', cookie)
+      .buffer(true)
+      .parse(binary)
+      .expect(200);
+    const patients = strFromU8(unzipSync(new Uint8Array(zip.body as Buffer))['patients.csv']!);
+    expect(patients).toContain('Lucas Andrade');
+    expect(patients).toContain('12345678909');
+    expect(patients).toContain('Maria Andrade');
   });
 
   it('downloads the same data as CSV files in a .zip', async () => {

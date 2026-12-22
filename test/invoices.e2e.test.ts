@@ -26,6 +26,7 @@ interface Checklist {
     sessionFeeCents: number;
     totalCents: number;
     invoiceIssuedAt: string | null;
+    invoiceNumber: string | null;
     receiptIssuedAt: string | null;
   }[];
 }
@@ -139,6 +140,55 @@ describe('monthly invoice checklist (PRD RF-10)', () => {
       .expect(200);
     list = await checklist(cookie);
     expect(list).toMatchObject({ pendingInvoices: 1 });
+  });
+
+  it('keeps the number of the NFS-e with the invoice, and drops it when unticked', async () => {
+    const { cookie, bia } = await setup();
+
+    const issued = await request(t.server)
+      .patch(`/v1/invoices/2026-12/${bia.id}`)
+      .set('Cookie', cookie)
+      .send({ invoiceIssued: true, invoiceNumber: ' 000123 ' })
+      .expect(200);
+    expect(issued.body).toMatchObject({ invoiceNumber: '000123' });
+    expect((await checklist(cookie)).items.find((i) => i.patientId === bia.id)).toMatchObject({
+      invoiceNumber: '000123',
+    });
+
+    const unticked = await request(t.server)
+      .patch(`/v1/invoices/2026-12/${bia.id}`)
+      .set('Cookie', cookie)
+      .send({ invoiceIssued: false })
+      .expect(200);
+    expect(unticked.body).toMatchObject({ invoiceIssuedAt: null, invoiceNumber: null });
+    for (const invoiceNumber of ['', 'x'.repeat(31), '12 34', '<b>1</b>']) {
+      await request(t.server)
+        .patch(`/v1/invoices/2026-12/${bia.id}`)
+        .set('Cookie', cookie)
+        .send({ invoiceIssued: true, invoiceNumber })
+        .expect(400);
+    }
+  });
+
+  it('lists a patient from the month the treatment starts', async () => {
+    const cookie = await onboardedUser(t, uniqueEmail());
+    await createPatient(t, cookie, {
+      name: 'Lucas',
+      startDate: '2027-01-10',
+      sessionFeeCents: 28_000,
+      defaultSessionsPerMonth: 4,
+    });
+
+    const december = await request(t.server)
+      .get('/v1/invoices/2026-12')
+      .set('Cookie', cookie)
+      .expect(200);
+    // No browser or proxy may keep a page with patient names.
+    expect(december.headers['cache-control']).toBe('no-store');
+    expect((december.body as Checklist).items).toEqual([]);
+    expect((await checklist(cookie, '2027-01')).items).toEqual([
+      expect.objectContaining({ name: 'Lucas', sessions: 4 }),
+    ]);
   });
 
   it('refuses a receipt for a patient who only needs the NFS-e', async () => {
