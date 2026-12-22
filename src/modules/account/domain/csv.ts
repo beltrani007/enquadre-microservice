@@ -73,13 +73,24 @@ const TABLES: { name: string; columns: string[]; rows: (data: AccountData) => ob
     columns: [
       'id',
       'name',
+      'cpf',
+      'payerName',
+      'payerCpf',
+      'startDate',
+      'frequency',
       'sessionFeeCents',
       'defaultSessionsPerMonth',
       'documentType',
       'status',
       'createdAt',
+      'erasedAt',
     ],
-    rows: (d) => d.patients,
+    rows: (d) =>
+      d.patients.map(({ payer, ...patient }) => ({
+        ...patient,
+        payerName: payer?.name ?? null,
+        payerCpf: payer?.cpf ?? null,
+      })),
   },
   {
     name: 'patient-months.csv',
@@ -89,6 +100,7 @@ const TABLES: { name: string; columns: string[]; rows: (data: AccountData) => ob
       'sessions',
       'sessionFeeCents',
       'invoiceIssuedAt',
+      'invoiceNumber',
       'receiptIssuedAt',
     ],
     rows: (d) => d.patientMonths,

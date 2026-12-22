@@ -135,16 +135,24 @@ enum PatientStatus {
 
 /// Patients are identified only by an encrypted name: no CPF, full name or clinical data.
 model Patient {
-  id                      String        @id @default(uuid()) @db.Uuid
-  companyId               String        @map("company_id") @db.Uuid
-  /// AES-GCM (context "patient.name").
-  nameEncrypted       String        @map("nickname_encrypted")
-  sessionFeeCents         Int           @map("session_fee_cents")
-  defaultSessionsPerMonth Int           @map("default_sessions_per_month")
-  documentType            DocumentType  @default(nfse) @map("document_type")
-  status                  PatientStatus @default(active)
-  createdAt               DateTime      @default(now()) @map("created_at")
-  updatedAt               DateTime      @updatedAt @map("updated_at")
+  id                      String            @id @default(uuid()) @db.Uuid
+  companyId               String            @map("company_id") @db.Uuid
+  /// AES-GCM (context "patient.nickname", kept from when the field was a nickname).
+  nameEncrypted           String            @map("nickname_encrypted")
+  /// AES-GCM (context "patient.cpf"): the 11 digits.
+  cpfEncrypted            String?           @map("cpf_encrypted")
+  /// AES-GCM (context "patient.payer"): JSON with the payer's name and CPF.
+  payerEncrypted          String?           @map("payer_encrypted")
+  startDate               DateTime?         @map("start_date") @db.Date
+  frequency               PatientFrequency?
+  /// Set when the personal data was erased (LGPD, art. 18, VI).
+  erasedAt                DateTime?         @map("erased_at")
+  sessionFeeCents         Int               @map("session_fee_cents")
+  defaultSessionsPerMonth Int               @map("default_sessions_per_month")
+  documentType            DocumentType      @default(nfse) @map("document_type")
+  status                  PatientStatus     @default(active)
+  createdAt               DateTime          @default(now()) @map("created_at")
+  updatedAt               DateTime          @updatedAt @map("updated_at")
 
   company Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   months  PatientMonth[]
@@ -161,12 +169,21 @@ model PatientMonth {
   /// Copied from the patient when the month is first opened.
   sessionFeeCents Int       @map("session_fee_cents")
   invoiceIssuedAt DateTime? @map("invoice_issued_at")
+  /// Number of the NFS-e, as the Emissor Nacional gives it.
+  invoiceNumber   String?   @map("invoice_number")
   receiptIssuedAt DateTime? @map("receipt_issued_at")
 
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@id([patientId, month])
   @@map("patient_months")
+}
+
+enum PatientFrequency {
+  weekly
+  biweekly
+  monthly
+  occasional
 }
 
 enum ObligationType {

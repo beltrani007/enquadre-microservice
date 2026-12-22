@@ -2,7 +2,7 @@ export const CIPHER = Symbol('CIPHER');
 
 /**
  * Authenticated encryption of one field. `context` names the field (e.g.
- * `patient.name`), so a value cannot be decrypted as another field.
+ * `patient.cpf`), so a value cannot be decrypted as another field.
  */
 export interface Cipher {
   encrypt(plaintext: string, context: string): string;

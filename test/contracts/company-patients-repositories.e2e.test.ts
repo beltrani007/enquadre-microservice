@@ -159,6 +159,10 @@ describe.each(implementations)('company and patient repositories contract: %s', 
     const patient = await patients.create({
       companyId: company.id,
       name: 'Ana',
+      cpf: '12345678909',
+      payer: { name: 'Maria Souza', cpf: null },
+      startDate: '2026-12-01',
+      frequency: 'weekly',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse_receipt',
@@ -168,12 +172,19 @@ describe.each(implementations)('company and patient repositories contract: %s', 
       id: expect.any(String),
       companyId: company.id,
       name: 'Ana',
+      cpf: '12345678909',
+      payer: { name: 'Maria Souza', cpf: null },
+      startDate: '2026-12-01',
+      frequency: 'weekly',
       sessionFeeCents: 20_000,
       defaultSessionsPerMonth: 4,
       documentType: 'nfse_receipt',
       status: 'active',
+      erasedAt: null,
     });
     expect(await patients.list(company.id)).toEqual([patient]);
+    expect(await patients.find(company.id, patient.id)).toEqual(patient);
+    expect(await patients.find(other.id, patient.id)).toBeNull();
     expect(await patients.list(company.id, ['paused'])).toEqual([]);
     expect(await patients.list(other.id)).toEqual([]);
     expect(await patients.update(other.id, patient.id, { status: 'archived' })).toBeNull();
@@ -185,11 +196,18 @@ describe.each(implementations)('company and patient repositories contract: %s', 
       name: 'A. Souza',
     });
 
+    const erasedAt = new Date('2026-12-06T12:00:00Z');
+    expect(
+      await patients.update(company.id, patient.id, { cpf: null, payer: null, erasedAt }),
+    ).toMatchObject({ cpf: null, payer: null, erasedAt });
+
     if (name === 'Prisma') {
       const row = await t.prisma.patient.findUniqueOrThrow({ where: { id: patient.id } });
       // A space never appears in the base64url ciphertext, so a match would be the plaintext.
       expect(row.nameEncrypted).not.toContain('A. Souza');
       expect(row.nameEncrypted).toMatch(/^v\d+\./);
+      expect(row.cpfEncrypted).toBeNull();
+      expect(row.payerEncrypted).toBeNull();
     }
   });
 });

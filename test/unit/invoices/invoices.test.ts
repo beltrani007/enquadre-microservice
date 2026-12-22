@@ -149,6 +149,7 @@ describe('UpdateChecklistItem', () => {
       sessionFeeCents: 20_000,
       totalCents: 100_000,
       invoiceIssuedAt: i.clock.now(),
+      invoiceNumber: null,
       receiptIssuedAt: i.clock.now(),
     });
     const unmarked = await i.update.execute(company, '2026-12', i.ana.id, {

@@ -4,8 +4,10 @@ import { PrismaTransactionHost } from '../../../shared/infrastructure/prisma/tra
 import type { AccountDataReader } from '../application/ports/account-data.reader';
 import type { AccountData } from '../domain/account-data';
 
-/** Same context as the patients module's cipher; the export e2e test fails if they drift apart. */
+/** Same contexts as the patients module's cipher; the export e2e test fails if they drift apart. */
 const NAME_CONTEXT = 'patient.nickname';
+const CPF_CONTEXT = 'patient.cpf';
+const PAYER_CONTEXT = 'patient.payer';
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
 /**
@@ -73,11 +75,22 @@ export class PrismaAccountDataReader implements AccountDataReader {
       patients: patients.map((p) => ({
         id: p.id,
         name: this.cipher.decrypt(p.nameEncrypted, NAME_CONTEXT),
+        cpf: p.cpfEncrypted === null ? null : this.cipher.decrypt(p.cpfEncrypted, CPF_CONTEXT),
+        payer:
+          p.payerEncrypted === null
+            ? null
+            : (JSON.parse(this.cipher.decrypt(p.payerEncrypted, PAYER_CONTEXT)) as {
+                name: string;
+                cpf: string | null;
+              }),
+        startDate: p.startDate === null ? null : isoDate(p.startDate),
+        frequency: p.frequency,
         sessionFeeCents: p.sessionFeeCents,
         defaultSessionsPerMonth: p.defaultSessionsPerMonth,
         documentType: p.documentType,
         status: p.status,
         createdAt: p.createdAt,
+        erasedAt: p.erasedAt,
       })),
       patientMonths: months.map((m) => ({
         patientId: m.patientId,
@@ -85,6 +98,7 @@ export class PrismaAccountDataReader implements AccountDataReader {
         sessions: m.sessions,
         sessionFeeCents: m.sessionFeeCents,
         invoiceIssuedAt: m.invoiceIssuedAt,
+        invoiceNumber: m.invoiceNumber,
         receiptIssuedAt: m.receiptIssuedAt,
       })),
       obligations: statuses.map((s) => ({

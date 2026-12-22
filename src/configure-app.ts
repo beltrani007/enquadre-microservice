@@ -63,6 +63,9 @@ function useSecurityHeaders(app: INestApplication): void {
   });
   const docs = helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy });
   app.use((req: Request, res: Response, next: NextFunction) => {
-    (req.path.startsWith(`/${API_PREFIX}/docs`) ? docs : api)(req, res, next);
+    const isDocs = req.path.startsWith(`/${API_PREFIX}/docs`);
+    // Responses carry patient and fiscal data: no browser or proxy may keep them.
+    if (!isDocs) res.setHeader('Cache-Control', 'no-store');
+    (isDocs ? docs : api)(req, res, next);
   });
 }

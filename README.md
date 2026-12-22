@@ -9,7 +9,7 @@ Todo mês, o app responde: "quanto preciso me pagar de pró-labore para continua
 ## O que o backend entrega
 
 - **Pró-labore e Fator R:** Fator R dos últimos 12 meses, anexo, DAS estimado nos Anexos III e V, pró-labore mínimo do mês e o custo dele (INSS, IRRF com o redutor de 2026, valor líquido).
-- **Notas do mês:** checklist de NFS-e e recibos por paciente, com pacientes cadastrados só por apelido.
+- **Notas do mês:** checklist de NFS-e e recibos por paciente, com o número da NFS-e. O paciente tem só o que a nota e o recibo pedem: nome, CPF, quem paga, início e frequência.
 - **Prazos fiscais:** pró-labore, DAS, DARF do INSS e IRRF, DCTFWeb, DMED e DEFIS, com o status de cada um.
 - **Lembretes:** feed de agenda (.ics/webcal) e e-mail na véspera e no dia, sem citar pacientes.
 - **Conta e LGPD:** login por magic link com 2FA opcional, exportação dos dados em JSON e CSV, exclusão real da conta.
@@ -39,7 +39,7 @@ src/
   modules/
     identity/        magic link, sessões, TOTP
     company/         onboarding e ajustes
-    patients/        cadastro por apelido cifrado
+    patients/        cadastro com nome, CPF e pagador cifrados
     invoices/        checklist de notas do mês
     bookkeeping/     histórico mensal, previsão de receita, mês fechado
     deadlines/       prazos gerados por regra e o que já foi feito
@@ -62,7 +62,7 @@ O código (identificadores, rotas, comentários, testes e mensagens de commit) �
 ## Princípios
 
 - **Correção antes de funcionalidade.** Nenhum valor fiscal fica fixo no código: as tabelas são versionadas por vigência e cada mês é calculado com a tabela vigente nele.
-- **Privacidade.** Pacientes só por apelido, cifrado na aplicação (AES-256-GCM). E-mails, agenda e logs nunca citam pacientes.
+- **Privacidade (LGPD).** Nome, CPF e pagador do paciente são cifrados na aplicação (AES-256-GCM). As respostas mostram o CPF mascarado, exceto o tomador da nota; toda resposta leva `Cache-Control: no-store`. E-mails, agenda e logs nunca citam pacientes, e os dados pessoais de um paciente podem ser apagados sem perder o histórico fiscal. As regras estão em [`docs/plano-implementacao.md`](docs/plano-implementacao.md#dados-dos-pacientes-fase-8).
 - **Transparência.** Todo número tem um "como calculamos" com a fórmula e os valores do mês.
 - **Dinheiro exato.** Valores em centavos inteiros e arredondamentos explícitos.
 
@@ -92,7 +92,7 @@ Rotas úteis: `GET /health` (não toca no banco), `GET /health/db`, documentaç�
 
 Login: `POST /v1/auth/magic-link`, `POST /v1/auth/magic-link/verify`, `POST /v1/auth/totp/verify`, `GET /v1/auth/me` e `POST /v1/auth/logout`. 2FA: `POST /v1/auth/totp/setup`, `POST /v1/auth/totp/enable` e `DELETE /v1/auth/totp`. Toda rota exige sessão, exceto as marcadas como públicas.
 
-Cadastros: `POST /v1/onboarding`, `GET` e `PATCH /v1/company`, `GET`, `POST` e `PATCH /v1/patients`, `GET /v1/invoices/{mes}` e `PATCH /v1/invoices/{mes}/{pacienteId}`, `GET /v1/monthly-records?from=&to=` e `PUT /v1/monthly-records/{mes}`. Sem faturamento informado, o mês usa a previsão pela soma dos pacientes (sessões × valor).
+Cadastros: `POST /v1/onboarding`, `GET` e `PATCH /v1/company`, `GET`, `POST` e `PATCH /v1/patients`, `GET /v1/patients/{id}/invoice-recipient` (nome e CPF completos de quem recebe a nota), `DELETE /v1/patients/{id}/personal-data` (apaga nome, CPF e pagador e mantém os meses), `GET /v1/invoices/{mes}` e `PATCH /v1/invoices/{mes}/{pacienteId}`, `GET /v1/monthly-records?from=&to=` e `PUT /v1/monthly-records/{mes}`. Sem faturamento informado, o mês usa a previsão pela soma dos pacientes (sessões × valor).
 
 Telas calculadas: `GET /v1/dashboard/{mes}` (Fator R, anexo, DAS nos dois anexos, economia, pró-labore mínimo, avisos do RF-08, prazos atrasados e dos próximos 30 dias, tarefas do mês e série anual), `GET /v1/pro-labore/{mes}` e `POST /v1/pro-labore/{mes}/payment` (grava o valor pago, marca o prazo como feito e guarda o cálculo auditado numa transação), `GET` e `POST /v1/closing/{mes}` (checklist e Fator R projetado; fechar congela a receita prevista e bloqueia edições do mês).
 
@@ -106,7 +106,7 @@ Lembretes (RF-14):
 
 Conta e LGPD:
 
-- `GET /v1/export?format=json` baixa todos os dados da conta num JSON; `format=csv` baixa um zip com um CSV por tabela (UTF-8 com BOM, abre direto no Excel). Apelidos saem decifrados; segredos, hashes e sessões ficam de fora.
+- `GET /v1/export?format=json` baixa todos os dados da conta num JSON; `format=csv` baixa um zip com um CSV por tabela (UTF-8 com BOM, abre direto no Excel). Nome, CPF e pagador dos pacientes saem decifrados; segredos, hashes e sessões ficam de fora.
 - `DELETE /v1/account` apaga a conta e tudo dela na hora. Exige um login dos últimos 15 minutos ou o código do TOTP no corpo (`{ "code": "123456" }`); sem isso responde 403 `reauthentication_required` com os métodos aceitos.
 
 Segurança: limite de requisições por sessão (ou por IP sem sessão) e de magic links por e-mail e por IP, com 429 `too_many_requests` e `Retry-After`; cabeçalhos do helmet (CSP fechada, HSTS, `frame-ancestors 'none'`); CORS só para o `APP_URL`, com cookies.

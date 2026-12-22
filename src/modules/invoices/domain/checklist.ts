@@ -16,6 +16,7 @@ export interface ChecklistItem {
   sessionFeeCents: number;
   totalCents: number;
   invoiceIssuedAt: Date | null;
+  invoiceNumber: string | null;
   receiptIssuedAt: Date | null;
 }
 
@@ -36,6 +37,7 @@ export function checklistItem(row: PatientMonth, patient: ChecklistPatient): Che
     sessionFeeCents: row.sessionFeeCents,
     totalCents: totalCents(row),
     invoiceIssuedAt: row.invoiceIssuedAt,
+    invoiceNumber: row.invoiceNumber,
     receiptIssuedAt: row.receiptIssuedAt,
   };
 }

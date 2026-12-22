@@ -1,12 +1,11 @@
-export const NAME_MAX_LENGTH = 40;
+export const NAME_MAX_LENGTH = 120;
 
 export type NameProblem =
   'empty' | 'too_long' | 'looks_like_cpf' | 'looks_like_email' | 'control_characters';
 
 /**
- * Patients are kept only by name or initials (PRD RF-09). This catches
- * the obvious slips, a CPF or an e-mail typed in the field; it cannot tell a
- * full name from a name, so the frontend also says what to type.
+ * The name the invoice is issued to. This catches the obvious slips, a CPF or
+ * an e-mail typed in the field, so neither ends up stored as a name.
  */
 export function nameProblem(raw: string): NameProblem | null {
   const name = raw.trim();

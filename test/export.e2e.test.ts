@@ -175,7 +175,7 @@ describe('data export (PRD RNF-07)', () => {
     ]);
     const patients = strFromU8(files['patients.csv']!);
     expect(patients.startsWith('\uFEFFid,name,')).toBe(true);
-    expect(patients).toContain(',Ana,40000,16,');
+    expect(patients).toContain(',Ana,,,,,,40000,16,');
     expect(strFromU8(files['monthly-records.csv']!).split('\r\n')).toHaveLength(14);
   });
 

@@ -10,6 +10,7 @@ export interface ChecklistItemResponse {
   sessionFeeCents: number;
   totalCents: number;
   invoiceIssuedAt: string | null;
+  invoiceNumber: string | null;
   receiptIssuedAt: string | null;
 }
 
@@ -30,6 +31,7 @@ export function presentChecklistItem(item: ChecklistItem): ChecklistItemResponse
     sessionFeeCents: item.sessionFeeCents,
     totalCents: item.totalCents,
     invoiceIssuedAt: item.invoiceIssuedAt?.toISOString() ?? null,
+    invoiceNumber: item.invoiceNumber,
     receiptIssuedAt: item.receiptIssuedAt?.toISOString() ?? null,
   };
 }

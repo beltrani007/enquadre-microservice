@@ -38,7 +38,7 @@ export function parseEncryptionKeys(value: string): Map<number, Buffer> {
  * AES-256-GCM for values that must not be readable from a database dump:
  * patient names, TOTP secrets and calendar tokens. Output format:
  * `v<key version>.<nonce>.<ciphertext + tag>`, base64url. The context (e.g.
- * `patient.name`) is authenticated, so a value cannot be moved between fields.
+ * `patient.cpf`) is authenticated, so a value cannot be moved between fields.
  */
 export class EncryptionService implements Cipher {
   private readonly currentVersion: number;
