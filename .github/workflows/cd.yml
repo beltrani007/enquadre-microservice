@@ -73,19 +73,62 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Commit a publicar: \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
 
+  # Built once per commit: staging and production run the same image, by digest.
+  image:
+    name: Imagem
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # checkout
+      id-token: write # sign in to Google Cloud with Workload Identity Federation
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Build e push para o Artifact Registry
+        id: push
+        env:
+          REPOSITORY: southamerica-east1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/enquadre/api
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          gcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet
+          docker build -t "$REPOSITORY:$SHA" .
+          docker push "$REPOSITORY:$SHA"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$REPOSITORY:$SHA")
+          echo "image=$digest" >> "$GITHUB_OUTPUT"
+          echo "Imagem: \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+
   # No secrets are passed: each deploy job reads them from its own GitHub environment.
   staging:
-    needs: resolve
+    needs: [resolve, image]
+    permissions:
+      contents: read # checkout in deploy.yml
+      id-token: write # sign in to Google Cloud in deploy.yml
     uses: $/.github/workflows/deploy.yml
     with:
       environment: staging
       sha: ${{ needs.resolve.outputs.sha }}
+      image: ${{ needs.image.outputs.image }}
 
   # The production environment requires a reviewer, so this job waits for an
   # approval in the Actions tab before it starts.
   production:
-    needs: [resolve, staging]
+    needs: [resolve, image, staging]
+    permissions:
+      contents: read # checkout in deploy.yml
+      id-token: write # sign in to Google Cloud in deploy.yml
     uses: $/.github/workflows/deploy.yml
     with:
       environment: production
       sha: ${{ needs.resolve.outputs.sha }}
+      image: ${{ needs.image.outputs.image }}

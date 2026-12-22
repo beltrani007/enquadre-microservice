@@ -10,12 +10,17 @@ on:
         type: string
         required: true
       sha:
-        description: Full SHA of the commit to deploy
+        description: Full SHA of the commit to deploy (its migrations run first)
+        type: string
+        required: true
+      image:
+        description: Image to deploy, pinned by digest (name@sha256:...)
         type: string
         required: true
 
 permissions:
   contents: read # checkout
+  id-token: write # sign in to Google Cloud with Workload Identity Federation
 
 jobs:
   deploy:
@@ -24,7 +29,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: ${{ inputs.environment }}
-      url: ${{ vars.API_URL }}
+      url: ${{ vars.APP_URL }}
     # One deploy at a time per environment. Never cancel one halfway: it may be
     # between the migrations and the switch of the code.
     concurrency:
@@ -57,12 +62,19 @@ jobs:
           fi
           pnpm db:deploy
 
-      - name: Deploy no Render, smoke test e rollback se preciso
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Deploy no Cloud Run, smoke test e rollback se preciso
         env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
-          API_URL: ${{ vars.API_URL }}
-          DEPLOY_COMMIT: ${{ inputs.sha }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          CLOUD_RUN_REGION: southamerica-east1
+          CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+          DEPLOY_IMAGE: ${{ inputs.image }}
           DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
         run: node scripts/deploy/cli.mts
 
